@@ -83,6 +83,52 @@ export const IconPlus = (p) => (
   </Svg>
 );
 
+/* --- salvataggio dati: il disco floppy --- */
+export const IconSave = (p) => (
+  <Svg {...p}>
+    <path d="M5 4h11l3 3v13H5z" />
+    <path d="M8 4v5h7V4" />
+    <rect x="8" y="13" width="8" height="7" />
+  </Svg>
+);
+
+/* --- capitoli bloccati / completati --- */
+export const IconLock = (p) => (
+  <Svg {...p}>
+    <rect x="5" y="10.5" width="14" height="9.5" rx="2.2" />
+    <path d="M8.3 10.5V7.7a3.7 3.7 0 0 1 7.4 0v2.8" />
+  </Svg>
+);
+
+export const IconCheck = (p) => (
+  <Svg {...p}>
+    <path d="M4.5 12.8l4.8 4.7L19.5 6.5" />
+  </Svg>
+);
+
+/* --- nuovo capitolo: la bandierina sulla sommità del percorso --- */
+export const IconFlag = (p) => (
+  <Svg {...p}>
+    <path d="M6 21V4" />
+    <path d="M6 4.8c3.5-1.6 6.5 1.4 10 0v8.4c-3.5 1.4-6.5-1.6-10 0" />
+  </Svg>
+);
+
+/* --- il razzo che corre sulla barra di avanzamento --- */
+export const IconRocket = (p) => (
+  <Svg {...p}>
+    {/* fusoliera + muso a punta */}
+    <path d="M12 2.6c2.9 1.9 4.4 5 4.4 8.6 0 1.7-.3 3.2-.9 4.6H8.5c-.6-1.4-.9-2.9-.9-4.6 0-3.6 1.5-6.7 4.4-8.6z" />
+    {/* oblò */}
+    <circle cx="12" cy="9.3" r="1.7" />
+    {/* alette */}
+    <path d="M7.8 13.8L5.6 16.6l2.9-.8" />
+    <path d="M16.2 13.8l2.2 2.8-2.9-.8" />
+    {/* fiamma */}
+    <path d="M10.2 18.2c.2 1.3 1.8 3.2 1.8 3.2s1.6-1.9 1.8-3.2" />
+  </Svg>
+);
+
 /* --- status / ricompense --- */
 export const IconMedal = (p) => (
   <Svg {...p}>
@@ -137,9 +183,14 @@ export const icons = {
   key: IconKey,
   practice: IconHammer, /* alias: i bottoni arancioni "studio-pratica" */
   plus: IconPlus,
+  lock: IconLock,
+  check: IconCheck,
+  flag: IconFlag,
   reset: IconReset,
   gift: IconGift,
   medal: IconMedal,
+  rocket: IconRocket,
+  save: IconSave,
   star: IconStar,
   flame: IconFlame,
   house: IconHouse,

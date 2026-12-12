@@ -2,7 +2,28 @@
 
 Interfaccia (sola visiva) in stile **Duolingo** per gamificare i tuoi piani di studio, lavoro e hobby.
 
-Questa versione contiene **solo l'interfaccia** della schermata Home — il disegno fatto a mano, digitalizzato: nessun contenuto né logica al suo interno (saranno la Fase 2).
+La schermata Home è il disegno fatto a mano, digitalizzato — ora con la **logica di progresso**: i capitoli si sbloccano in ordine e ogni nodo (teoria o esercizio) si completa a tap.
+
+## Memoria dei contenuti (file .json)
+
+Tutto ciò che crei nell'app — capitoli, nodi, livelli dei bottoni e tab attiva — viene salvato automaticamente nel browser (localStorage, chiave `STUDIOLINGO_DATA_v1`) e ripristinato all'apertura.
+
+In **Impostazioni** (voce della barra in basso) trovi i tre comandi del file JSON:
+- **Salva ora** — riscrive subito i dati nel browser;
+- **Esporta .json** — scarica `studiolingo.json` sul tuo dispositivo;
+- **Importa .json** — ricarica un file esportato (i contenuti attuali vengono sostituiti; i file non validi vengono rifiutati con un avviso).
+
+Il file ha questa forma (versionata, per migrazioni future):
+
+```json
+{
+  "version": 1,
+  "savedAt": "2026-12-12T10:00:00.000Z",
+  "activeTab": "Inglese",
+  "programs": { "Test": [ …capitoli/nodi… ], "Inglese": [], "Render": [] },
+  "levels": { "t-n1": 1, "t-n2": 3 }
+}
+```
 
 ## Stack
 
@@ -43,12 +64,32 @@ src/
 └── components/
     ├── icons.jsx         icone SVG inline (disegnate a tratto, stile doodle)
     ├── TopBar.jsx        logo 😊, wordmark [STUDIO]LINGO, ★ XP, 🔥 streak
-    ├── SubjectTabs.jsx   tab materie (Matematica/Inglese/Render) + ➕
-    ├── ChapterLabel.jsx  etichetta capitolo (CAP. …)
+    ├── SubjectTabs.jsx   tab materie (Test/Inglese/Render) + ➕ — cliccabili, ognuna col suo programma
+    ├── ChapterLabel.jsx  etichetta capitolo (CAP. …) — cliccabile per rinominare
+    ├── ChapterEditPopup.jsx popup con campo testo per rinominare il capitolo
     ├── PathNode.jsx      nodo teoria/esercizio con contatore 0/1 · 0/3
-    ├── AddNodeButton.jsx bottone ➕ "Aggiungi nodo"
+    ├── AddNodeButton.jsx bottone ➕ "Aggiungi nodo" (apre il popup)
+    ├── ShowToggle.jsx    toggle accanto a RESET: attiva la modalità modifica
+    ├── SettingsSection.jsx pannello Impostazioni: memoria .json (esporta/importa)
+    ├── NewChapterButton.jsx segnaposto "Dai un nome al capitolo" (tab vuota)
+    ├── GiftButton.jsx    pulsante REGALO viola (al posto del ➕ quando è nascosto)
+    ├── AddNodePopup.jsx  popup: scegli tipo blocco → teoria o esercizio
+    ├── Toast.jsx         notifica "Capitolo completato!"
     ├── StatusCard.jsx    "Completamento percorso" + stella + REGALO!
-    └── BottomNav.jsx     HOME · WISHLIST · MANAGEMENT PROGETTI · GRAFICO PROGRESSI · IMPOSTAZIONI
+    └── BottomNav.jsx     HOME · WISHLIST · MANAGEMENT PROGETTI · GRAFICO PROGRESSI · IMPOSTAZIONI (Home e Impostazioni funzionanti)
 ```
+
+## Meccaniche attive
+
+- **Aggiungi** → apre un popup: scegli **Teoria** (📖 blu, 1 tap → verde), **Esercitazione** (🔨 rosso, 3 tap → verde) o **Aggiungi capitolo** (🚩 un nuovo capitolo in fondo al percorso). Tutto entra in fondo al sentiero.
+- **Capitoli a sblocco progressivo**: si gioca solo il primo capitolo; gli altri sono bloccati (🔒 grigio) finché non completi tutti i nodi del capitolo corrente.
+- **Notifica**: quando completi un capitolo arriva un toast "Capitolo completato! 🎉" e si sblocca il successivo (alla fine: "Percorso completato! 🏆").
+- **Rinomina capitolo**: toccando l'etichetta di un capitolo si apre un popup con il nome attuale (già selezionato) — salva con "Salva" o Invio, il numero "Cap. N" non cambia.
+- **Tab materie funzionanti**: **Test** (default all'apertura) nasce con un **programma completo** per provare subito le meccaniche; **Inglese** e **Render** partono **vuote**, ognuna col proprio percorso indipendente (i progressi non si contaminano fra tab).
+- **Tab vuota**: compare il segnaposto tratteggiato **"Dai un nome al capitolo"**: al tocco si battezza e si crea il primo capitolo. Scompare appena esiste almeno un capitolo.
+- **Toggle = modalità modifica**: accesa compare solo il tasto ➕ **"Aggiungi"**; spenta compare il pulsante **REGALO** viola 🎁 (da quando c'è almeno un capitolo).
+- **Barra "Completamento percorso" dinamica**: la % è quella reale dei nodi verdi del percorso attivo; un razzo 🚀 (puntato in avanti) viaggia lungo la barra (con un piccolo salto a ogni progresso) fino al regalo finale. La barra è un overlay **sticky in basso**, sempre visibile mentre scorri; lo stesso vale per RESET e toggle (sticky in alto).
+- **Impostazioni → Manutenzione**: **Ripristina schede Test** (riporta il programma completo di Test, progressi di Test azzerati) ed **Elimina tutto** (svuota tutte le schede e azzera i livelli; chiede una seconda conferma).
+- **Reset**: azzera i livelli dei bottoni e richiude i capitoli.
 
 > Il logo attuale è la faccino sorridente del disegno (SVG). Quando vuoi mettere la mascotte polpo-lampadina, basta aggiungere l'immagine in `public/` e sostituirla in `TopBar.jsx`.

@@ -3,9 +3,10 @@ import { IconPlus } from "./icons";
 /*
  * TAB MATERIE — sostituiscono i "corsi" di Duolingo:
  * una pill per ogni materia/hobby + il tondo ➕ per aggiungerne una.
- * (Solo interfaccia: il click non fa ancora nulla.)
+ * Le tab funzionano: il click su una pill chiama onSelect(t) e la
+ * tab attiva mostra il relativo programma.
  */
-export default function SubjectTabs({ tabs, active }) {
+export default function SubjectTabs({ tabs, active, onSelect }) {
   return (
     <nav className="tabs" aria-label="Materie">
       {tabs.map((t) => (
@@ -14,6 +15,7 @@ export default function SubjectTabs({ tabs, active }) {
           type="button"
           className={"tab" + (t === active ? " active" : "")}
           aria-current={t === active ? "page" : undefined}
+          onClick={onSelect ? () => onSelect(t) : undefined}
         >
           {t}
         </button>

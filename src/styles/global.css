@@ -17,13 +17,15 @@
   --gold-dark: #cc9f00;
   --red: #ff4b4b;
   --red-dark: #d63636;
+  --purple: #a560ff;
+  --purple-dark: #8a3fe0;
+  --purple-soft: #f1e4ff;
   --navy: #2b3a67;
   --ink: #4b4b4b;
   --muted: #9a9a9a;
   --line: #e3e3e3;
   --paper: #fbf3e2; /* crema: omaggio al quaderno del disegno */
   --white: #ffffff;
-  --zig: 56px; /* ampiezza dello zig-zag del sentiero */
 }
 
 * { box-sizing: border-box; -webkit-tap-highlight-color: transparent; }
@@ -33,27 +35,60 @@ body {
   font-family: "Nunito", system-ui, sans-serif;
   color: var(--ink);
 }
-#root { min-height: 100dvh; }
+
+/* ---------- SFONDO ETEREO ----------
+   Quattro chiazze di colore pastello (lavanda, azzurro, menta,
+   pesca) sfocate e che respirano/lentamente alla deriva, come
+   un'aurora ferma sopra la carta crema. Il livello è "fixed"
+   e va SOLO dietro l'app (#root sta sopra con z-index). */
+body::before {
+  content: "";
+  position: fixed; inset: -22%;
+  z-index: 0;
+  pointer-events: none;
+  background:
+    radial-gradient(closest-side, rgba(165, 96, 255, .16), transparent 72%) 16% 18% / 46vmax 46vmax,
+    radial-gradient(closest-side, rgba(28, 176, 246, .15), transparent 72%) 82% 12% / 42vmax 42vmax,
+    radial-gradient(closest-side, rgba(88, 204, 2, .13), transparent 72%) 74% 86% / 50vmax 50vmax,
+    radial-gradient(closest-side, rgba(255, 150, 0, .12), transparent 72%) 8% 88% / 42vmax 42vmax;
+  filter: blur(34px);
+  animation: aura-drift 26s ease-in-out infinite alternate;
+}
+@keyframes aura-drift {
+  0% { transform: translate3d(0, 0, 0) scale(1) rotate(0deg); }
+  50% { transform: translate3d(2.5%, -2%, 0) scale(1.06) rotate(1.5deg); }
+  100% { transform: translate3d(-2%, 2.5%, 0) scale(1.02) rotate(-1.5deg); }
+}
+
+#root { height: 100dvh; position: relative; z-index: 1; }
 .icon { display: block; }
 
-/* ---------- tela dell'app (colonna mobile centrata) ---------- */
+/* ---------- tela dell'app (colonna mobile centrata) ----------
+   LAYOUT "APP": l'involucro è alto esattamente uno schermo e le
+   barre (topbar, tabs, bottomnav) sono righe fisse del flex: NON
+   scorrono. Scorre solo il contenuto centrale (.main), che ha il
+   proprio scroll interno. */
 .app {
   max-width: 520px;
   margin: 0 auto;
-  min-height: 100dvh;
+  height: 100dvh;
   display: flex;
   flex-direction: column;
-  background: var(--paper);
+  /* velatura traslucida: la carta resta "calda" ma l'aura eterea
+     filtra da sotto, senza togliere leggibilità ai bottoni */
+  background: rgba(251, 243, 226, .55);
   border-left: 2px solid var(--line);
   border-right: 2px solid var(--line);
 }
 
-/* ---------- TOP BAR ---------- */
+/* ---------- TOP BAR (ferma in alto: riga fissa del layout) ---------- */
 .topbar {
-  position: sticky; top: 0; z-index: 20;
+  flex: none;
   display: flex; align-items: center; justify-content: space-between; gap: 10px;
   padding: 10px 14px;
-  background: var(--white);
+  background: rgba(255, 255, 255, .78);
+  backdrop-filter: blur(10px);
+  -webkit-backdrop-filter: blur(10px);
   border-bottom: 2px solid var(--line);
 }
 .brand { display: flex; align-items: center; gap: 9px; min-width: 0; }
@@ -85,15 +120,54 @@ body {
 .stat.xp .icon { color: var(--gold); }
 .stat.streak .icon { color: var(--orange); }
 
-/* tasto RESET in overlay: fluttua in alto a destra sulla sezione
-   dei bottoni, sempre raggiungibile anche scrollando la pagina */
-.reset.overlay {
-  position: absolute; top: 4px; right: 6px; z-index: 10;
+/* gruppo RESET + TOGGLE: overlay STICKY — agganciato in alto alla
+   finestra di visualizzazione, resta sempre raggiungibile anche
+   scrollando il sentiero (il margine negativo compensa l'altezza
+   così il layout non si sposta). */
+.path-tools {
+  position: sticky; top: 4px; z-index: 15;
+  display: flex; align-items: center; justify-content: flex-end; gap: 8px;
+  margin: 0 6px -40px;
+}
+.path-tools .reset {
   box-shadow: 0 2px 0 rgba(43, 58, 103, .25), 0 6px 14px rgba(43, 58, 103, .18);
 }
-.reset.overlay:active {
+.path-tools .reset:active {
   box-shadow: 0 0 0 transparent, 0 2px 6px rgba(43, 58, 103, .15);
 }
+
+/* ---------- TOGGLE MOSTRA/NASCONDI "AGGIUNGI NODO" ----------
+   Levetta in stile Duolingo: pista grigia spenta, verde accesa;
+   la manopola scivola da sinistra a destra. */
+.toggle {
+  flex: none;
+  display: flex; align-items: center;
+  background: none; border: none; cursor: pointer;
+  padding: 4px 2px;
+}
+.toggle-track {
+  position: relative;
+  width: 48px; height: 28px;
+  border-radius: 999px;
+  background: #e8e8e8;
+  border: 2px solid var(--line);
+  box-shadow: 0 2px 0 var(--line);
+  transition: background .2s, border-color .2s, box-shadow .2s;
+}
+.toggle-knob {
+  position: absolute; top: 3px; left: 3px;
+  width: 18px; height: 18px; border-radius: 50%;
+  background: var(--white);
+  border: 2px solid var(--line);
+  box-shadow: 0 1px 0 rgba(43, 58, 103, .2);
+  transition: transform .2s ease, border-color .2s;
+}
+.toggle.on .toggle-track {
+  background: var(--green);
+  border-color: var(--green-dark);
+  box-shadow: 0 2px 0 var(--green-dark);
+}
+.toggle.on .toggle-knob { transform: translateX(20px); border-color: var(--white); }
 
 /* tasto RESET: azzera i bottoni alla situazione di partenza */
 .reset {
@@ -115,7 +189,9 @@ body {
   display: flex; gap: 8px;
   padding: 10px 14px;
   overflow-x: auto;
-  background: var(--white);
+  background: rgba(255, 255, 255, .72);
+  backdrop-filter: blur(10px);
+  -webkit-backdrop-filter: blur(10px);
   border-bottom: 2px solid var(--line);
   scrollbar-width: none;
 }
@@ -146,8 +222,16 @@ body {
 }
 .tab.add .icon { width: 18px; height: 18px; }
 
-/* ---------- MAIN / SENTIERO ---------- */
-.main { flex: 1; padding: 20px 14px 30px; overflow-x: hidden; }
+/* ---------- MAIN / SENTIERO ----------
+  unico elemento che scorre: min-height:0 consente al flex child di
+   comprimersi sotto la sua altezza contentuale e attivare lo scroll. */
+.main {
+  flex: 1;
+  min-height: 0;
+  padding: 20px 14px 30px;
+  overflow-x: hidden;
+  overflow-y: auto;
+}
 
 /* zona dei bottoni: contiene il sentiero + il RESET in overlay */
 .path-zone { position: relative; }
@@ -159,6 +243,7 @@ body {
 
 /* etichetta capitolo (incorniciata, come nel disegno) */
 .chapter {
+  display: flex; align-items: center; gap: 7px;
   font-family: "Fredoka", sans-serif; font-weight: 600; font-size: 13px;
   letter-spacing: 1px; text-transform: uppercase;
   color: var(--navy);
@@ -167,14 +252,58 @@ body {
   border-radius: 12px;
   padding: 7px 14px;
   box-shadow: 0 3px 0 rgba(43, 58, 103, .25);
+  transition: color .25s, border-color .25s, background .25s, box-shadow .25s;
 }
-.chapter.left { align-self: flex-start; margin-left: 6px; }
-.chapter.right { align-self: flex-end; margin-right: 6px; }
+.chapter .icon { width: 15px; height: 15px; flex: none; }
 
-/* riga dei nodi con offset zig-zag */
+/* etichetta rinominabile: tocco → popup. La pressione "schiaccia"
+   il tasto mantenendo lo spostamento --x della curva sinusoidale. */
+.chapter.editable { cursor: pointer; }
+.chapter.editable:active {
+  transform: translateX(var(--x, 0px)) translateY(2px);
+  box-shadow: 0 1px 0 rgba(43, 58, 103, .25);
+}
+
+/* segnaposto "Dai un nome al capitolo": scatolina tratteggiata che
+   crea il primo capitolo di una tab vuota. Stessa fisica premibile
+   degli altri tasti (si schiaccia alla pressione). */
+.chapter.new {
+  border-style: dashed;
+  border-color: var(--green);
+  color: var(--green-dark);
+  background: var(--white);
+  box-shadow: 0 3px 0 var(--green-soft);
+  cursor: pointer;
+  font-size: 12px;
+}
+.chapter.new .icon { width: 16px; height: 16px; }
+.chapter.new:active {
+  transform: translateY(2px);
+  box-shadow: 0 1px 0 var(--green-soft);
+}
+
+/* stato dei capitoli: completato (✓ verde) o bloccato (🔒 grigio) */
+.chapter.done {
+  color: var(--green-dark);
+  background: var(--green-soft);
+  border-color: var(--green);
+  box-shadow: 0 3px 0 rgba(70, 163, 2, .5);
+}
+.chapter.locked {
+  color: var(--muted);
+  background: #f3f3f3;
+  border-color: var(--line);
+  box-shadow: 0 3px 0 var(--line);
+}
+
+/* riga dei nodi */
 .node-row { display: flex; align-items: center; gap: 12px; }
-.node-row.off-left { transform: translateX(calc(var(--zig) * -1)); }
-.node-row.off-right { transform: translateX(var(--zig)); }
+
+/* ANDAMENTO SINUSOIDALE DEL SENTIERO: App calcola per ogni elemento
+   (capitolo o nodo) lo spostamento laterale --x = sin(i)·ampiezza,
+   così i bottoni seguono un'onda morbida invece dello zig-zag a scatti,
+   come il percorso di Duolingo. Su schermi stretti l'onda si riduce. */
+.node-row, .chapter { transform: translateX(var(--x, 0px)); }
 
 /* il nodo: cerchio con ombra 3D */
 .node {
@@ -270,20 +399,46 @@ body {
   padding: 0;
 }
 .add-node .plus .icon { width: 30px; height: 30px; }
-.add-node .label {
+.add-node .label, .gift-node .label {
   font-family: "Fredoka", sans-serif; font-weight: 600; font-size: 13px;
   letter-spacing: 1px; text-transform: uppercase;
   color: var(--navy);
 }
 
+/* ---------- PULSANTE REGALO (viola) ----------
+   Sta al posto del ➕ quando il toggle lo nasconde: stesso cerchio e stessa
+   fisica "premi 3D" di tutti gli altri tasti dell'app. */
+.gift-node { display: flex; align-items: center; gap: 14px; margin-top: 6px; }
+.gift-node .gift {
+  --press: 4px;
+  width: 66px; height: 66px; border-radius: 50%;
+  display: flex; align-items: center; justify-content: center;
+  background: var(--purple);
+  border: 3px solid var(--purple-dark);
+  color: var(--white);
+  box-shadow: 0 var(--press) 0 var(--purple-dark);
+  cursor: pointer;
+  padding: 0;
+  transition: transform .06s ease, box-shadow .06s ease;
+}
+.gift-node .gift .icon { width: 30px; height: 30px; }
+.gift-node .gift:active {
+  transform: translateY(var(--press));
+  box-shadow: 0 0 0 transparent;
+}
+
 /* ---------- CARD STATUS: COMPLETAMENTO PERCORSO ---------- */
+/* la barra di avanzamento è un overlay STICKY in basso: resta sempre
+   visibile sullo schermo mentre scorri il sentiero, come il gruppo
+   RESET/toggle in alto. */
 .status {
+  position: sticky; bottom: 6px; z-index: 15;
   background: var(--white);
   border: 2px solid var(--line);
   border-radius: 18px;
   padding: 16px;
   margin: 26px 2px 6px;
-  box-shadow: 0 4px 0 var(--line);
+  box-shadow: 0 4px 0 var(--line), 0 -8px 20px rgba(43, 58, 103, .10);
 }
 .status-head { display: flex; align-items: center; gap: 8px; margin-bottom: 14px; }
 .status-head .icon { width: 22px; height: 22px; color: var(--gold); flex: none; }
@@ -292,6 +447,16 @@ body {
   font-family: "Fredoka", sans-serif; font-weight: 600; font-size: 14px;
   letter-spacing: .8px; text-transform: uppercase;
   color: var(--navy);
+}
+/* percentuale reale del percorso, nella testa della card */
+.status-head .pct {
+  flex: none;
+  font-family: "Fredoka", sans-serif; font-weight: 700; font-size: 12px;
+  color: var(--green-dark);
+  background: var(--green-soft);
+  border: 2px solid var(--green);
+  border-radius: 999px;
+  padding: 3px 10px;
 }
 .bar-zone { position: relative; padding-bottom: 38px; }
 .status-bar {
@@ -306,6 +471,8 @@ body {
   background: var(--green);
   border-radius: 999px;
   position: relative;
+  /* il riempimento "cresce" in modo morbido a ogni progresso nuovo */
+  transition: width .5s cubic-bezier(.25, .9, .3, 1.15);
 }
 .status-fill::after { /* lucino in alto, come le barre Duolingo */
   content: "";
@@ -314,16 +481,39 @@ body {
   background: rgba(255, 255, 255, .45);
 }
 .mark { position: absolute; top: 24px; }
-.mark.star { transform: translateX(-50%); color: var(--navy); }
-.mark.star .icon { width: 20px; height: 20px; }
+
+/* IL RAZZO: lo span esterno viaggia sotto la punta del riempimento
+   (left = % di avanzamento) con la stessa easing della barra, così
+   sembra spinto dal riempimento stesso; il wrapper interno (key={pct})
+   riavvia invece un piccolo "salto" a ogni progresso nuovo. */
+.mark.rocket {
+  transform: translateX(-50%);
+  transition: left .5s cubic-bezier(.25, .9, .3, 1.15);
+  filter: drop-shadow(0 2px 0 rgba(43, 58, 103, .15));
+}
+.rocket-jump {
+  display: flex;
+  color: var(--orange-dark);
+  animation: rocket-hop .45s ease;
+}
+/* muso verso destra: il razzo "vola" nel senso di avanzamento */
+.mark.rocket .icon { width: 26px; height: 26px; transform: rotate(90deg); }
+@keyframes rocket-hop {
+  0% { translate: 0 0; scale: .7; }
+  55% { translate: 0 -7px; scale: 1.08; }
+  100% { translate: 0 0; scale: 1; }
+}
+
 .mark.gift { right: 2px; color: var(--orange); }
 .mark.gift .icon { width: 26px; height: 26px; }
 
-/* ---------- BOTTOM NAV ---------- */
+/* ---------- BOTTOM NAV (ferma in basso: riga fissa del layout) ---------- */
 .bottomnav {
-  position: sticky; bottom: 0; z-index: 20;
+  flex: none;
   display: grid; grid-template-columns: repeat(5, 1fr);
-  background: var(--white);
+  background: rgba(255, 255, 255, .78);
+  backdrop-filter: blur(10px);
+  -webkit-backdrop-filter: blur(10px);
   border-top: 2px solid var(--line);
   padding: 6px 4px calc(6px + env(safe-area-inset-bottom));
 }
@@ -353,12 +543,13 @@ body {
    5px per i nodi grandi del sentiero.
    (Le regole stanno in fondo al file così battono in parità di
    specificità le ombre per-colore di .node.teoria / .node.esercizio.) */
-.tab, .reset, .pill, .node, .plus, .nav-item {
+.tab, .reset, .pill, .node, .plus, .gift, .nav-item {
   --press: 3px;
   transition: transform .06s ease, box-shadow .06s ease, color .15s;
 }
 .node { --press: 5px; }
 .reset, .pill, .nav-item { --press: 2px; }
+.gift { --press: 4px; }
 
 /* i colori dei livelli (rosso→arancio→giallo→verde, blu→verde)
    scivolano l'uno nell'altro invece di scattare */
@@ -372,19 +563,289 @@ body {
 .nav-item { box-shadow: 0 var(--press) 0 #ececec; }
 
 .tab:active, .reset:active, .pill:active, .node:active,
-.plus:active, .nav-item:active {
+.plus:active, .gift:active, .nav-item:active {
   transform: translateY(var(--press));
   box-shadow: 0 0 0 transparent;
 }
 
+/* ---------- SEZIONE IMPOSTAZIONI (memoria .json) ---------- */
+.settings { padding-top: 4px; }
+.settings-card {
+  background: var(--white);
+  border: 2px solid var(--line);
+  border-radius: 18px;
+  padding: 18px 16px;
+  box-shadow: 0 4px 0 var(--line);
+}
+.settings-head { display: flex; gap: 12px; margin-bottom: 16px; }
+.settings-icon {
+  flex: none;
+  width: 42px; height: 42px; border-radius: 14px;
+  display: flex; align-items: center; justify-content: center;
+  background: var(--blue-soft); color: var(--blue-dark);
+  border: 2px solid var(--blue);
+}
+.settings-icon .icon { width: 22px; height: 22px; }
+.settings-head h2 {
+  margin: 0 0 4px;
+  font-family: "Fredoka", sans-serif; font-weight: 700; font-size: 17px;
+  letter-spacing: .5px; color: var(--navy);
+}
+.settings-head p { margin: 0; font-size: 13px; font-weight: 700; color: var(--muted); }
+
+.settings-actions { display: flex; flex-wrap: wrap; gap: 10px; }
+.settings-btn {
+  --press: 3px;
+  flex: 1; min-width: 120px;
+  font-family: "Fredoka", sans-serif; font-weight: 600; font-size: 13px;
+  letter-spacing: .8px; text-transform: uppercase;
+  text-align: center;
+  color: var(--white);
+  border-radius: 14px;
+  padding: 12px 10px;
+  cursor: pointer;
+  transition: transform .06s ease, box-shadow .06s ease;
+}
+.settings-btn input[type="file"] { display: none; }
+.settings-btn.green {
+  background: var(--green); border: 3px solid var(--green-dark);
+  box-shadow: 0 var(--press) 0 var(--green-dark);
+}
+.settings-btn.blue {
+  background: var(--blue); border: 3px solid var(--blue-dark);
+  box-shadow: 0 var(--press) 0 var(--blue-dark);
+}
+.settings-btn.orange {
+  background: var(--orange); border: 3px solid var(--orange-dark);
+  box-shadow: 0 var(--press) 0 var(--orange-dark);
+}
+.settings-btn.purple {
+  background: var(--purple); border: 3px solid var(--purple-dark);
+  box-shadow: 0 var(--press) 0 var(--purple-dark);
+}
+.settings-btn.red {
+  background: var(--red); border: 3px solid var(--red-dark);
+  box-shadow: 0 var(--press) 0 var(--red-dark);
+}
+/* "Elimina tutto" in attesa di conferma: pulsa per attirare l'occhio */
+.settings-btn.red.armed { animation: armed-pulse .8s ease infinite; }
+@keyframes armed-pulse {
+  0%, 100% { filter: none; }
+  50% { filter: brightness(1.18); }
+}
+
+/* card "Manutenzione": bordo rosso tenue + icona cestino rossa */
+.settings-card.danger { border-color: #f3caca; margin-top: 16px; }
+.settings-icon.red {
+  background: #ffe1e1; color: var(--red-dark); border-color: var(--red);
+}
+.settings-btn:active {
+  transform: translateY(var(--press));
+  box-shadow: 0 0 0 transparent;
+}
+
+.settings-note {
+  margin: 14px 0 0;
+  font-size: 12px; font-weight: 700; color: var(--muted);
+}
+.settings-note code {
+  background: #f1f1f1; border-radius: 6px; padding: 1px 5px;
+}
+
+/* ---------- POPUP "AGGIUNGI NODO" ---------- */
+.popup-backdrop {
+  position: fixed; inset: 0; z-index: 50;
+  background: rgba(43, 58, 103, .45);
+  display: flex; align-items: center; justify-content: center;
+  padding: 20px;
+  animation: fade-in .15s ease;
+}
+.popup {
+  width: 100%; max-width: 360px;
+  background: var(--white);
+  border: 3px solid var(--navy);
+  border-radius: 22px;
+  padding: 20px 18px 14px;
+  box-shadow: 0 8px 0 rgba(43, 58, 103, .25);
+  animation: pop-in .18s ease;
+}
+.popup-head { display: flex; align-items: center; gap: 10px; margin-bottom: 4px; }
+.popup-badge {
+  flex: none;
+  width: 34px; height: 34px; border-radius: 50%;
+  display: flex; align-items: center; justify-content: center;
+  background: var(--green-soft); color: var(--green-dark);
+  border: 2px solid var(--green);
+}
+.popup-badge .icon { width: 18px; height: 18px; }
+.popup-head h3 {
+  margin: 0;
+  font-family: "Fredoka", sans-serif; font-weight: 700; font-size: 18px;
+  letter-spacing: .5px; color: var(--navy);
+}
+.popup-sub { margin: 0 0 14px; font-size: 13px; font-weight: 700; color: var(--muted); }
+
+/* le due scelte: teoria (blu) ed esercizio (rosso), con lo stesso
+   meccanismo "premi 3D" degli altri bottoni dell'app */
+.choice {
+  --press: 3px;
+  width: 100%;
+  display: flex; align-items: center; gap: 12px;
+  text-align: left;
+  background: var(--white);
+  border-radius: 16px;
+  padding: 12px 14px;
+  margin-bottom: 10px;
+  cursor: pointer;
+  font-family: "Nunito", sans-serif;
+  transition: transform .06s ease, box-shadow .06s ease;
+}
+.choice .choice-icon {
+  flex: none;
+  width: 44px; height: 44px; border-radius: 50%;
+  display: flex; align-items: center; justify-content: center;
+}
+.choice .choice-icon .icon { width: 24px; height: 24px; }
+.choice-text { display: flex; flex-direction: column; gap: 2px; }
+.choice-text strong {
+  font-family: "Fredoka", sans-serif; font-weight: 600; font-size: 15px;
+  letter-spacing: .5px; text-transform: uppercase;
+}
+.choice-text small { font-size: 12px; font-weight: 700; color: var(--muted); }
+.choice.teoria {
+  border: 3px solid var(--blue);
+  box-shadow: 0 var(--press) 0 var(--blue-dark);
+  color: var(--blue-dark);
+}
+.choice.teoria .choice-icon { background: var(--blue-soft); }
+.choice.esercizio {
+  border: 3px solid var(--red);
+  box-shadow: 0 var(--press) 0 var(--red-dark);
+  color: var(--red-dark);
+}
+.choice.esercizio .choice-icon { background: #ffe1e1; }
+.choice.capitolo {
+  border: 3px solid var(--purple);
+  box-shadow: 0 var(--press) 0 var(--purple-dark);
+  color: var(--purple-dark);
+}
+.choice.capitolo .choice-icon { background: var(--purple-soft); }
+.choice:active {
+  transform: translateY(var(--press));
+  box-shadow: 0 0 0 transparent;
+}
+
+.popup-cancel {
+  width: 100%;
+  margin-top: 4px;
+  font-family: "Fredoka", sans-serif; font-weight: 600; font-size: 13px;
+  letter-spacing: .8px; text-transform: uppercase;
+  color: var(--muted);
+  background: none; border: none;
+  padding: 10px; border-radius: 12px;
+  cursor: pointer;
+}
+.popup-cancel:hover { color: var(--navy); background: #f3f3f3; }
+
+/* campo di testo del popup "Rinomina capitolo" */
+.popup-input {
+  width: 100%;
+  font-family: "Nunito", sans-serif; font-weight: 800; font-size: 15px;
+  color: var(--navy);
+  background: var(--white);
+  border: 3px solid var(--line);
+  border-radius: 14px;
+  padding: 11px 13px;
+  margin-bottom: 6px;
+  outline: none;
+  transition: border-color .15s, box-shadow .15s;
+}
+.popup-input:focus {
+  border-color: var(--green);
+  box-shadow: 0 0 0 3px var(--green-soft);
+}
+
+/* riga dei pulsanti del popup: Annulla + Salva (verde, fisica 3D) */
+.popup-actions { display: flex; gap: 10px; align-items: center; margin-top: 8px; }
+.popup-actions .popup-cancel {
+  flex: 1; width: auto; margin-top: 0; background: #f3f3f3;
+}
+.popup-save {
+  --press: 3px;
+  flex: 1;
+  font-family: "Fredoka", sans-serif; font-weight: 600; font-size: 14px;
+  letter-spacing: .8px; text-transform: uppercase;
+  color: var(--white);
+  background: var(--green);
+  border: 3px solid var(--green-dark);
+  border-radius: 14px;
+  padding: 10px 14px;
+  box-shadow: 0 var(--press) 0 var(--green-dark);
+  cursor: pointer;
+  transition: transform .06s ease, box-shadow .06s ease;
+}
+.popup-save:active:not(:disabled) {
+  transform: translateY(var(--press));
+  box-shadow: 0 0 0 transparent;
+}
+.popup-save:disabled { opacity: .45; cursor: not-allowed; }
+
+@keyframes fade-in { from { opacity: 0; } }
+@keyframes pop-in { from { opacity: 0; transform: scale(.92) translateY(10px); } }
+
+/* ---------- TOAST "CAPITOLO COMPLETATO" ---------- */
+.toast {
+  position: fixed; top: 14px; left: 50%; transform: translateX(-50%);
+  z-index: 60;
+  display: flex; align-items: center; gap: 10px;
+  max-width: min(92vw, 440px);
+  background: var(--green);
+  color: var(--white);
+  border: 3px solid var(--green-dark);
+  border-radius: 16px;
+  padding: 12px 16px;
+  box-shadow: 0 5px 0 var(--green-dark), 0 12px 24px rgba(43, 58, 103, .25);
+  animation: toast-in .25s ease;
+}
+.toast-icon {
+  flex: none;
+  width: 32px; height: 32px; border-radius: 50%;
+  display: flex; align-items: center; justify-content: center;
+  background: rgba(255, 255, 255, .25);
+}
+.toast-icon .icon { width: 20px; height: 20px; }
+.toast-body { display: flex; flex-direction: column; gap: 1px; }
+.toast-body strong {
+  font-family: "Fredoka", sans-serif; font-weight: 600; font-size: 15px;
+  letter-spacing: .5px;
+}
+.toast-body small { font-size: 12.5px; font-weight: 700; opacity: .92; }
+@keyframes toast-in { from { opacity: 0; transform: translateX(-50%) translateY(-16px); } }
+
+/* ---------- NODO BLOCCATO (capitolo non ancora sbloccato) ----------
+   Le regole stanno DOPO il meccanismo "premi 3D" così vincono in
+   parità di specificità: niente pressione, niente colore per livello. */
+.node.locked {
+  border-color: var(--line);
+  box-shadow: 0 5px 0 var(--line);
+  color: var(--muted);
+  opacity: .8;
+  cursor: not-allowed;
+}
+.node.locked:active {
+  transform: none;
+  box-shadow: 0 5px 0 var(--line);
+}
+
 /* ---------- RESPONSIVE ---------- */
 @media (max-width: 400px) {
-  :root { --zig: 38px; }
+  .node-row, .chapter { transform: translateX(calc(var(--x, 0px) * .65)); }
   .node { width: 68px; height: 68px; }
   .node .icon { width: 30px; height: 30px; }
   .wordmark { font-size: 16px; }
   .reset .reset-label { display: none; }
   .reset { padding: 7px; }
+  .path-tools { gap: 6px; }
 }
 
 @media (prefers-reduced-motion: reduce) {
