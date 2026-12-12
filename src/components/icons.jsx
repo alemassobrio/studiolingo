@@ -44,6 +44,7 @@ export const IconFlame = (p) => (
 );
 
 /* --- nodi del percorso --- */
+/* STUDIO TEORIA: il "libro" dei bottoni blu di classe studio-teoria */
 export const IconBook = (p) => (
   <Svg {...p}>
     <path d="M12 6.3C10.4 5 8 4.6 5 4.8v13.4c3-.2 5.4.2 7 1.5 1.6-1.3 4-1.7 7-1.5V4.8c-3-.2-5.4.2-7 1.5z" />
@@ -51,6 +52,7 @@ export const IconBook = (p) => (
   </Svg>
 );
 
+/* STUDIO PRATICA: il "martello" dei bottoni arancioni di classe studio-pratica */
 export const IconHammer = (p) => (
   <Svg {...p}>
     <path d="M13.7 3.3l7 7-2.6 2.6-7-7 2.6-2.6z" />
@@ -64,6 +66,14 @@ export const IconKey = (p) => (
     <path d="M11 11l8.5 8.5" />
     <path d="M16.5 16.5l2.4-2.4" />
     <path d="M13.8 13.8l1.7-1.7" />
+  </Svg>
+);
+
+/* --- reset --- */
+export const IconReset = (p) => (
+  <Svg {...p}>
+    <path d="M20.8 12a8.8 8.8 0 1 1-2.6-6.2" />
+    <path d="M20.8 3.2v5h-5" />
   </Svg>
 );
 
@@ -125,7 +135,9 @@ export const icons = {
   book: IconBook,
   hammer: IconHammer,
   key: IconKey,
+  practice: IconHammer, /* alias: i bottoni arancioni "studio-pratica" */
   plus: IconPlus,
+  reset: IconReset,
   gift: IconGift,
   medal: IconMedal,
   star: IconStar,

@@ -14,6 +14,9 @@
   --orange-dark: #cc7800;
   --orange-soft: #ffedd4;
   --gold: #ffc800;
+  --gold-dark: #cc9f00;
+  --red: #ff4b4b;
+  --red-dark: #d63636;
   --navy: #2b3a67;
   --ink: #4b4b4b;
   --muted: #9a9a9a;
@@ -82,6 +85,31 @@ body {
 .stat.xp .icon { color: var(--gold); }
 .stat.streak .icon { color: var(--orange); }
 
+/* tasto RESET in overlay: fluttua in alto a destra sulla sezione
+   dei bottoni, sempre raggiungibile anche scrollando la pagina */
+.reset.overlay {
+  position: absolute; top: 4px; right: 6px; z-index: 10;
+  box-shadow: 0 2px 0 rgba(43, 58, 103, .25), 0 6px 14px rgba(43, 58, 103, .18);
+}
+.reset.overlay:active {
+  box-shadow: 0 0 0 transparent, 0 2px 6px rgba(43, 58, 103, .15);
+}
+
+/* tasto RESET: azzera i bottoni alla situazione di partenza */
+.reset {
+  display: flex; align-items: center; gap: 5px;
+  font-family: "Fredoka", sans-serif; font-weight: 600; font-size: 12px;
+  letter-spacing: .5px; text-transform: uppercase;
+  color: var(--navy);
+  background: var(--white);
+  border: 2px solid var(--navy);
+  border-radius: 999px;
+  padding: 6px 11px;
+  box-shadow: 0 2px 0 rgba(43, 58, 103, .25);
+  cursor: pointer;
+}
+.reset .icon { width: 15px; height: 15px; }
+
 /* ---------- TAB MATERIE ---------- */
 .tabs {
   display: flex; gap: 8px;
@@ -103,9 +131,7 @@ body {
   padding: 8px 16px;
   box-shadow: 0 3px 0 var(--line);
   cursor: pointer;
-  transition: transform .06s, box-shadow .06s;
 }
-.tab:active { transform: translateY(3px); box-shadow: 0 0 0 var(--line); }
 .tab.active {
   color: var(--white);
   background: var(--green);
@@ -122,6 +148,9 @@ body {
 
 /* ---------- MAIN / SENTIERO ---------- */
 .main { flex: 1; padding: 20px 14px 30px; overflow-x: hidden; }
+
+/* zona dei bottoni: contiene il sentiero + il RESET in overlay */
+.path-zone { position: relative; }
 .path {
   display: flex; flex-direction: column; align-items: center;
   gap: 26px;
@@ -161,34 +190,51 @@ body {
 }
 .node .icon { width: 34px; height: 34px; }
 
-/* TEORIA: doppio cerchio (fedele al disegno) */
+/* TEORIA: doppio cerchio (fedele al disegno), blu di partenza.
+   Un tap → verde (stessa logica dei bottoni studio-pratica). */
 .node.teoria {
   border-color: var(--blue);
   box-shadow: 0 5px 0 var(--blue-dark);
   color: var(--blue-dark);
 }
-.node.teoria::after {
+.node.teoria::after { /* il cerchietto interno segue il colore attuale */
   content: "";
   position: absolute; inset: 5px;
   border-radius: 50%;
-  border: 2px solid var(--blue);
+  border: 2px solid currentColor;
   opacity: .55;
   pointer-events: none;
 }
+.node.teoria.lvl1 {
+  border-color: var(--green);
+  box-shadow: 0 5px 0 var(--green-dark);
+  color: var(--green-dark);
+}
 
-/* ESERCIZIO: cerchio esterno tratteggiato (fedele al disegno) */
+/* ESERCIZIO (studio-pratica): colore a step con i tap.
+   0 = rosso → 1 = arancio → 2 = giallo → 3 = verde.
+   Ogni livello cambia bordo, ombra 3D e icona (currentColor).
+   La transizione sui colori rende i passaggi graduali. */
 .node.esercizio {
+  border-color: var(--red);
+  box-shadow: 0 5px 0 var(--red-dark);
+  color: var(--red-dark);
+}
+.node.esercizio.lvl1 {
   border-color: var(--orange);
   box-shadow: 0 5px 0 var(--orange-dark);
   color: var(--orange-dark);
 }
-.node.esercizio::before {
-  content: "";
-  position: absolute; inset: -9px;
-  border-radius: 50%;
-  border: 2.5px dashed var(--orange);
-  opacity: .8;
-  pointer-events: none;
+.node.esercizio.lvl2 {
+  border-color: var(--gold);
+  box-shadow: 0 5px 0 var(--gold-dark);
+  color: var(--gold-dark);
+}
+.node.esercizio.lvl3,
+.node.teoria.lvl1 {
+  border-color: var(--green);
+  box-shadow: 0 5px 0 var(--green-dark);
+  color: var(--green-dark);
 }
 
 /* contatore accanto al nodo (0/1, 0/3…) */
@@ -295,12 +341,50 @@ body {
 .nav-item span { line-height: 1.15; text-align: center; max-width: 72px; }
 .nav-item.active { color: var(--green); }
 
+/* ---------- MECCANISMO "PREMI 3D" CONDIVISO ----------
+   Tutti i bottoni (tab materie, reset, pill, nodi del percorso,
+   aggiungi nodo, bottom nav) usano lo STESSO meccanismo:
+   1) un'ombra "3D" piena sotto il bottone: box-shadow senza sfocatura,
+      del tipo 0 Npx 0 colore → sembra il bordo spesso di un tasto fisico;
+   2) su :active il bottone scende con translateY(var(--press)),
+      esattamente dell'altezza dell'ombra, e l'ombra va a zero.
+   L'ombra sembra comprimersi sotto il dito: il bottone pare "schiacciato".
+   --press regola la profondità: 2px pillola/reset, 3px di default,
+   5px per i nodi grandi del sentiero.
+   (Le regole stanno in fondo al file così battono in parità di
+   specificità le ombre per-colore di .node.teoria / .node.esercizio.) */
+.tab, .reset, .pill, .node, .plus, .nav-item {
+  --press: 3px;
+  transition: transform .06s ease, box-shadow .06s ease, color .15s;
+}
+.node { --press: 5px; }
+.reset, .pill, .nav-item { --press: 2px; }
+
+/* i colori dei livelli (rosso→arancio→giallo→verde, blu→verde)
+   scivolano l'uno nell'altro invece di scattare */
+.node {
+  transition: transform .06s ease, box-shadow .06s ease,
+              border-color .3s ease, color .3s ease;
+}
+
+/* i due bottoni senza ombra ricevono un'ombra tenue dello stesso tipo */
+.plus { box-shadow: 0 var(--press) 0 var(--green-soft); }
+.nav-item { box-shadow: 0 var(--press) 0 #ececec; }
+
+.tab:active, .reset:active, .pill:active, .node:active,
+.plus:active, .nav-item:active {
+  transform: translateY(var(--press));
+  box-shadow: 0 0 0 transparent;
+}
+
 /* ---------- RESPONSIVE ---------- */
 @media (max-width: 400px) {
   :root { --zig: 38px; }
   .node { width: 68px; height: 68px; }
   .node .icon { width: 30px; height: 30px; }
   .wordmark { font-size: 16px; }
+  .reset .reset-label { display: none; }
+  .reset { padding: 7px; }
 }
 
 @media (prefers-reduced-motion: reduce) {
