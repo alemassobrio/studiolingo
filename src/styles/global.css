@@ -1,0 +1,308 @@
+/* ============================================================
+   STUDIOLINGO — design system in stile Duolingo
+   Bordi spessi, ombre "3D", angoli tondi, colori saturi.
+   ============================================================ */
+
+:root {
+  --green: #58cc02;
+  --green-dark: #46a302;
+  --green-soft: #d7ffb8;
+  --blue: #1cb0f6;
+  --blue-dark: #1899d6;
+  --blue-soft: #ddf4ff;
+  --orange: #ff9600;
+  --orange-dark: #cc7800;
+  --orange-soft: #ffedd4;
+  --gold: #ffc800;
+  --navy: #2b3a67;
+  --ink: #4b4b4b;
+  --muted: #9a9a9a;
+  --line: #e3e3e3;
+  --paper: #fbf3e2; /* crema: omaggio al quaderno del disegno */
+  --white: #ffffff;
+  --zig: 56px; /* ampiezza dello zig-zag del sentiero */
+}
+
+* { box-sizing: border-box; -webkit-tap-highlight-color: transparent; }
+html, body { margin: 0; padding: 0; }
+body {
+  background: var(--paper);
+  font-family: "Nunito", system-ui, sans-serif;
+  color: var(--ink);
+}
+#root { min-height: 100dvh; }
+.icon { display: block; }
+
+/* ---------- tela dell'app (colonna mobile centrata) ---------- */
+.app {
+  max-width: 520px;
+  margin: 0 auto;
+  min-height: 100dvh;
+  display: flex;
+  flex-direction: column;
+  background: var(--paper);
+  border-left: 2px solid var(--line);
+  border-right: 2px solid var(--line);
+}
+
+/* ---------- TOP BAR ---------- */
+.topbar {
+  position: sticky; top: 0; z-index: 20;
+  display: flex; align-items: center; justify-content: space-between; gap: 10px;
+  padding: 10px 14px;
+  background: var(--white);
+  border-bottom: 2px solid var(--line);
+}
+.brand { display: flex; align-items: center; gap: 9px; min-width: 0; }
+.logo { width: 42px; height: 42px; color: var(--green); flex: none; }
+.logo .icon { width: 100%; height: 100%; }
+.wordmark {
+  font-family: "Fredoka", sans-serif; font-weight: 700; font-size: 19px;
+  letter-spacing: .5px; color: var(--navy); white-space: nowrap;
+}
+.wordmark .box {
+  display: inline-block;
+  border: 2.5px solid var(--navy);
+  border-radius: 10px;
+  padding: 1px 7px;
+  margin-right: 5px;
+}
+.wordmark .lingo { color: var(--green); }
+.stats { display: flex; align-items: center; gap: 8px; flex: none; }
+.stat {
+  display: flex; align-items: center; gap: 4px;
+  font-weight: 900; font-size: 14px; color: var(--navy);
+  background: var(--white);
+  border: 2px solid var(--line);
+  border-radius: 999px;
+  padding: 5px 10px;
+  box-shadow: 0 2px 0 var(--line);
+}
+.stat .icon { width: 17px; height: 17px; }
+.stat.xp .icon { color: var(--gold); }
+.stat.streak .icon { color: var(--orange); }
+
+/* ---------- TAB MATERIE ---------- */
+.tabs {
+  display: flex; gap: 8px;
+  padding: 10px 14px;
+  overflow-x: auto;
+  background: var(--white);
+  border-bottom: 2px solid var(--line);
+  scrollbar-width: none;
+}
+.tabs::-webkit-scrollbar { display: none; }
+.tab {
+  flex: none;
+  font-family: "Fredoka", sans-serif; font-weight: 600; font-size: 13px;
+  letter-spacing: .6px; text-transform: uppercase;
+  color: var(--muted);
+  background: var(--white);
+  border: 2px solid var(--line);
+  border-radius: 999px;
+  padding: 8px 16px;
+  box-shadow: 0 3px 0 var(--line);
+  cursor: pointer;
+  transition: transform .06s, box-shadow .06s;
+}
+.tab:active { transform: translateY(3px); box-shadow: 0 0 0 var(--line); }
+.tab.active {
+  color: var(--white);
+  background: var(--green);
+  border-color: var(--green-dark);
+  box-shadow: 0 3px 0 var(--green-dark);
+}
+.tab.add {
+  display: flex; align-items: center; justify-content: center;
+  width: 42px; padding: 8px 0;
+  border-radius: 12px;
+  color: var(--navy);
+}
+.tab.add .icon { width: 18px; height: 18px; }
+
+/* ---------- MAIN / SENTIERO ---------- */
+.main { flex: 1; padding: 20px 14px 30px; overflow-x: hidden; }
+.path {
+  display: flex; flex-direction: column; align-items: center;
+  gap: 26px;
+  padding: 8px 0 18px;
+}
+
+/* etichetta capitolo (incorniciata, come nel disegno) */
+.chapter {
+  font-family: "Fredoka", sans-serif; font-weight: 600; font-size: 13px;
+  letter-spacing: 1px; text-transform: uppercase;
+  color: var(--navy);
+  background: var(--white);
+  border: 2.5px solid var(--navy);
+  border-radius: 12px;
+  padding: 7px 14px;
+  box-shadow: 0 3px 0 rgba(43, 58, 103, .25);
+}
+.chapter.left { align-self: flex-start; margin-left: 6px; }
+.chapter.right { align-self: flex-end; margin-right: 6px; }
+
+/* riga dei nodi con offset zig-zag */
+.node-row { display: flex; align-items: center; gap: 12px; }
+.node-row.off-left { transform: translateX(calc(var(--zig) * -1)); }
+.node-row.off-right { transform: translateX(var(--zig)); }
+
+/* il nodo: cerchio con ombra 3D */
+.node {
+  position: relative;
+  width: 78px; height: 78px; border-radius: 50%;
+  display: flex; align-items: center; justify-content: center;
+  background: var(--white);
+  border: 3px solid var(--line);
+  box-shadow: 0 5px 0 var(--line);
+  color: var(--navy);
+  cursor: pointer;
+  padding: 0;
+}
+.node .icon { width: 34px; height: 34px; }
+
+/* TEORIA: doppio cerchio (fedele al disegno) */
+.node.teoria {
+  border-color: var(--blue);
+  box-shadow: 0 5px 0 var(--blue-dark);
+  color: var(--blue-dark);
+}
+.node.teoria::after {
+  content: "";
+  position: absolute; inset: 5px;
+  border-radius: 50%;
+  border: 2px solid var(--blue);
+  opacity: .55;
+  pointer-events: none;
+}
+
+/* ESERCIZIO: cerchio esterno tratteggiato (fedele al disegno) */
+.node.esercizio {
+  border-color: var(--orange);
+  box-shadow: 0 5px 0 var(--orange-dark);
+  color: var(--orange-dark);
+}
+.node.esercizio::before {
+  content: "";
+  position: absolute; inset: -9px;
+  border-radius: 50%;
+  border: 2.5px dashed var(--orange);
+  opacity: .8;
+  pointer-events: none;
+}
+
+/* contatore accanto al nodo (0/1, 0/3…) */
+.counter {
+  font-weight: 900; font-size: 17px;
+  letter-spacing: .5px;
+  color: var(--navy);
+}
+
+/* pillola piccola (SWITCH!, REGALO!) */
+.pill {
+  font-family: "Fredoka", sans-serif; font-weight: 600; font-size: 10px;
+  letter-spacing: 1px; text-transform: uppercase;
+  color: var(--navy);
+  background: var(--white);
+  border: 2px solid var(--navy);
+  border-radius: 999px;
+  padding: 4px 10px;
+  box-shadow: 0 2px 0 rgba(43, 58, 103, .25);
+  cursor: pointer;
+}
+.pill.reward { color: var(--orange-dark); border-color: var(--orange); background: var(--orange-soft); }
+
+/* ---------- AGGIUNGI NODO ---------- */
+.add-node { display: flex; align-items: center; gap: 14px; margin-top: 6px; }
+.add-node .plus {
+  width: 66px; height: 66px; border-radius: 50%;
+  display: flex; align-items: center; justify-content: center;
+  background: var(--white);
+  border: 3px dashed var(--green);
+  color: var(--green-dark);
+  cursor: pointer;
+  padding: 0;
+}
+.add-node .plus .icon { width: 30px; height: 30px; }
+.add-node .label {
+  font-family: "Fredoka", sans-serif; font-weight: 600; font-size: 13px;
+  letter-spacing: 1px; text-transform: uppercase;
+  color: var(--navy);
+}
+
+/* ---------- CARD STATUS: COMPLETAMENTO PERCORSO ---------- */
+.status {
+  background: var(--white);
+  border: 2px solid var(--line);
+  border-radius: 18px;
+  padding: 16px;
+  margin: 26px 2px 6px;
+  box-shadow: 0 4px 0 var(--line);
+}
+.status-head { display: flex; align-items: center; gap: 8px; margin-bottom: 14px; }
+.status-head .icon { width: 22px; height: 22px; color: var(--gold); flex: none; }
+.status-head h2 {
+  flex: 1; margin: 0;
+  font-family: "Fredoka", sans-serif; font-weight: 600; font-size: 14px;
+  letter-spacing: .8px; text-transform: uppercase;
+  color: var(--navy);
+}
+.bar-zone { position: relative; padding-bottom: 38px; }
+.status-bar {
+  height: 16px;
+  background: #efefef;
+  border: 2px solid var(--line);
+  border-radius: 999px;
+  overflow: hidden;
+}
+.status-fill {
+  height: 100%;
+  background: var(--green);
+  border-radius: 999px;
+  position: relative;
+}
+.status-fill::after { /* lucino in alto, come le barre Duolingo */
+  content: "";
+  position: absolute; inset: 2px 4px auto 4px;
+  height: 4px; border-radius: 999px;
+  background: rgba(255, 255, 255, .45);
+}
+.mark { position: absolute; top: 24px; }
+.mark.star { transform: translateX(-50%); color: var(--navy); }
+.mark.star .icon { width: 20px; height: 20px; }
+.mark.gift { right: 2px; color: var(--orange); }
+.mark.gift .icon { width: 26px; height: 26px; }
+
+/* ---------- BOTTOM NAV ---------- */
+.bottomnav {
+  position: sticky; bottom: 0; z-index: 20;
+  display: grid; grid-template-columns: repeat(5, 1fr);
+  background: var(--white);
+  border-top: 2px solid var(--line);
+  padding: 6px 4px calc(6px + env(safe-area-inset-bottom));
+}
+.nav-item {
+  display: flex; flex-direction: column; align-items: center; gap: 3px;
+  background: none; border: none; cursor: pointer;
+  color: var(--muted);
+  font-family: "Nunito", sans-serif; font-weight: 800;
+  font-size: 9.5px; letter-spacing: .3px; text-transform: uppercase;
+  padding: 6px 2px;
+  border-radius: 12px;
+  transition: color .15s;
+}
+.nav-item .icon { width: 26px; height: 26px; }
+.nav-item span { line-height: 1.15; text-align: center; max-width: 72px; }
+.nav-item.active { color: var(--green); }
+
+/* ---------- RESPONSIVE ---------- */
+@media (max-width: 400px) {
+  :root { --zig: 38px; }
+  .node { width: 68px; height: 68px; }
+  .node .icon { width: 30px; height: 30px; }
+  .wordmark { font-size: 16px; }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  * { animation: none !important; transition: none !important; }
+}
