@@ -83,6 +83,19 @@ export const IconPlus = (p) => (
   </Svg>
 );
 
+/* --- frecce per riordinare le lezioni nel popup capitolo --- */
+export const IconUp = (p) => (
+  <Svg {...p}>
+    <path d="M6 14.5l6-6 6 6" />
+  </Svg>
+);
+
+export const IconDown = (p) => (
+  <Svg {...p}>
+    <path d="M6 9.5l6 6 6-6" />
+  </Svg>
+);
+
 /* --- salvataggio dati: il disco floppy --- */
 export const IconSave = (p) => (
   <Svg {...p}>
@@ -183,6 +196,8 @@ export const icons = {
   key: IconKey,
   practice: IconHammer, /* alias: i bottoni arancioni "studio-pratica" */
   plus: IconPlus,
+  up: IconUp,
+  down: IconDown,
   lock: IconLock,
   check: IconCheck,
   flag: IconFlag,

@@ -1,11 +1,15 @@
 import { Fragment, useEffect, useRef, useState } from "react";
 import TopBar from "./components/TopBar";
-import SubjectTabs from "./components/SubjectTabs";
 import ChapterLabel from "./components/ChapterLabel";
 import PathNode from "./components/PathNode";
 import AddNodeButton from "./components/AddNodeButton";
 import AddNodePopup from "./components/AddNodePopup";
+import SubjectTabs, { NewTabPopup } from "./components/SubjectTabs";
+import { ManagementSection } from "./components/ManagementSection";
 import ChapterEditPopup from "./components/ChapterEditPopup";
+import ChapterPopup from "./components/ChapterPopup";
+import CompleteStudyPopup from "./components/CompleteStudyPopup";
+import { nodeMax } from "./components/nodeColors";
 import ShowToggle from "./components/ShowToggle";
 import GiftButton from "./components/GiftButton";
 import NewChapterButton from "./components/NewChapterButton";
@@ -33,19 +37,28 @@ import BottomNav from "./components/BottomNav";
    (da quando esiste almeno un capitolo).
 
    STRUTTURA MODULARE: il sentiero è uno stato React con id stabili.
-   Ogni bottone di percorso ha un colore a step (livello = tap fatti):
-     • esercizio: rosso → arancio → giallo → verde (3 tap)
-     • teoria:    blu → verde (1 tap)
-   Il tasto "Aggiungi" in coda apre un popup: scegli "teoria", "esercizio"
-   oppure "aggiungi capitolo"; tutto entra in fondo al sentiero.
+   Ogni bottone di percorso ha un colore a step PERSONALIZZATO: il
+   numero di step si sceglie con i bottoni −/+ quando lo aggiungi
+   (default: teoria 1, esercizio 3). Il colore interpola dal colore
+   di partenza (blu teoria / rosso esercizio) al verde in N step:
+   i colori sono in nodeColors.js e vivono in variabili CSS inline.
+   Il tasto "Aggiungi" apre un popup: scegli "teoria", "esercizio"
+   oppure "aggiungi capitolo"; il nodo entra in fondo al sentiero (o
+   dentro il capitolo indicato dalla gestione capitolo).
+
+   POPUP "HO COMPLETATO LO STUDIO": premendo un bottone del percorso
+   non si avanza più direttamente — si apre un popup e il contatore
+   accanto avanza di uno step solo dopo la conferma.
 
    PROGRESSIONE A CAPITOLI: si gioca solo il primo capitolo; i nodi
    degli altri capitoli sono bloccati (🔒) finché non completi tutti
    i nodi del capitolo corrente. A capitolo finito parte una notifica
    (toast) e si sblocca il capitolo successivo.
-   Ogni capitolo ha un numero e un nome separati (l'etichetta è
-   "Cap. N · nome"): toccando l'etichetta si può RINOMINARE il
-   capitolo tramite un popup con campo di testo.
+   ogni capitolo ha un numero e un nome separati (l'etichetta è
+   "Cap. N · nome"): toccando l'etichetta — bloccato, corrente o
+   completato, sono tutti bottoni cliccabili — si apre il popup di
+   GESTIONE CAPITOLO: rinominare, riordinare le lezioni (▲▼) e
+   aggiungere nuovi bottoni dentro quel capitolo.
    Il sentiero non è zig-zag ma ONDA SINUSOIDALE: ogni elemento
    (capitolo o nodo) riceve uno spostamento laterale sin(i) via CSS
    --x, come il percorso di Duolingo.
@@ -58,10 +71,15 @@ import BottomNav from "./components/BottomNav";
 const SINE_AMP = 46;
 const SINE_STEP = 0.9;
 
-// tab in alto: le "materie" (gli equivalenti dei corsi di Duolingo).
-// La tab "Test" è quella di default all'apertura dell'app.
-const TABS = ["Test", "Inglese", "Render"];
+// Le "materie" (i corsi) sono DINAMICHE: nascono da INITIAL_PROGRAMS
+// ma si possono aggiungere (➕ accanto alle tab), rinominare ed
+// eliminare dalla sezione "Management Progetti" della bottom nav.
+// L'elenco dei nomi si salva nel .json (campo "tabs") e si ricostruisce
+// dalle chiavi di programs se manca (file vecchi).
 const DEFAULT_TAB = "Test";
+
+// nomi dei corsi in ordine: da programs (o da un file importato)
+const tabNamesOf = (programs) => Object.keys(programs || INITIAL_PROGRAMS);
 
 // ---------- MEMORIA DELL'APP (file .json) ----------
 // Chiave del salvataggio nel browser: tutto ciò che l'utente crea
@@ -112,10 +130,9 @@ function downloadJson(filename, data) {
 const XP = 53;
 const STREAK = 3;
 
-// tap necessari per completare un nodo (e colorarlo di verde)
-const MAX_TAPS = { esercizio: 3, teoria: 1 };
-
-const isNodeDone = (node, levels) => (levels[node.id] || 0) >= (MAX_TAPS[node.nodeKind] || 1);
+// ogni nodo ha i suoi step (node.steps, scelti quando lo aggiungi);
+// il default per tipo sta in nodeColors.js (teoria 1, esercizio 3)
+const isNodeDone = (node, levels) => (levels[node.id] || 0) >= nodeMax(node);
 // un capitolo è completo solo se ha almeno un nodo e tutti sono verdi:
 // un capitolo appena creato (vuoto) non è "completato" ma è il corrente.
 const isChapterDone = (chapter, levels) =>
@@ -173,12 +190,15 @@ export default function App() {
   // programme, livelli e tab attiva si ripristinano da qui
   const [persisted] = useState(loadPersisted);
 
-  // ogni tab ha il suo programma; all'apertura si parte da "Test"
+  // ogni corso (tab) ha il suo programma; all'apertura si parte da "Test"
   const [programs, setPrograms] = useState(persisted ? persisted.programs : INITIAL_PROGRAMS);
   const [activeTab, setActiveTab] = useState(
-    persisted && persisted.activeTab && TABS.includes(persisted.activeTab) ? persisted.activeTab : DEFAULT_TAB
+    persisted && persisted.activeTab && persisted.programs && persisted.programs[persisted.activeTab]
+      ? persisted.activeTab
+      : DEFAULT_TAB
   );
-  const chapters = programs[activeTab];
+  const tabs = tabNamesOf(programs);
+  const chapters = programs[activeTab] || [];
 
   // aggiorna solo il programma della tab attiva
   const updateProgram = (updater) =>
@@ -192,12 +212,22 @@ export default function App() {
   const [popupOpen, setPopupOpen] = useState(false);
   const [toast, setToast] = useState(null);
 
+  // popup "Ho completato lo studio": il nodo in attesa di conferma
+  const [studyPopup, setStudyPopup] = useState(null); // { ci, node }
+
+  // capitolo gestito dal popup di gestione (tocco su un'etichetta)
+  const [manageChapterId, setManageChapterId] = useState(null);
+
+  // se impostato, il popup "Aggiungi" mette il bottone DENTRO questo
+  // capitolo (dal popup di gestione); null = in fondo al sentiero
+  const [addTargetChapterId, setAddTargetChapterId] = useState(null);
+
+  // popup "nuovo corso" (➕ accanto alle tab / da Management)
+  const [newTabOpen, setNewTabOpen] = useState(false);
+
   // toggle accanto al RESET = MODALITÀ MODIFICA: accesa compare il
   // tasto ➕ "Aggiungi"; spenta compare il pulsante REGALO (se ci sono capitoli)
   const [editMode, setEditMode] = useState(true);
-
-  // id del capitolo da rinominare (null = popup chiuso)
-  const [editingChapterId, setEditingChapterId] = useState(null);
 
   // sezione attiva: "home" (sentiero) oppure "impostazioni"
   const [view, setView] = useState("home");
@@ -211,7 +241,7 @@ export default function App() {
   // il file .json da salvare: contenuti + livelli + tab attiva.
   // Si riscrive nel browser a ogni modifica → niente si perde.
   const persistData = {
-    version: 1,
+    version: 2,
     savedAt: new Date().toISOString(),
     programs,
     levels,
@@ -255,18 +285,31 @@ export default function App() {
     toastTimer.current = setTimeout(() => setToast(null), 4200);
   };
 
+  // premere un nodo: se non è già verde si apre il popup "Ho completato
+  // lo studio" — il contatore avanzerà solo alla conferma.
   const pressNode = (chapterIndex, node) => {
-    const chapter = chapters[chapterIndex];
-    const max = MAX_TAPS[node.nodeKind] || 1;
-    const nextLevels = { ...levels, [node.id]: Math.min((levels[node.id] || 0) + 1, max) };
+    if ((levels[node.id] || 0) >= nodeMax(node)) return; // già completato
+    setStudyPopup({ ci: chapterIndex, node });
+  };
+
+  // "Ho completato lo studio": il contatore avanza di uno step e si
+  // controlla se il capitolo è completo (toast + sblocco del prossimo).
+  const confirmStudy = () => {
+    if (!studyPopup) return;
+    const { ci, node } = studyPopup;
+    const chapter = chapters[ci];
+    const nextLevels = {
+      ...levels,
+      [node.id]: Math.min((levels[node.id] || 0) + 1, nodeMax(node)),
+    };
+    setStudyPopup(null);
     setLevels(nextLevels);
 
-    // il tap ha completato il capitolo? → notifica, prossimo capitolo sbloccato
     if (!isChapterDone(chapter, levels) && isChapterDone(chapter, nextLevels)) {
       if (chapters.every((c) => isChapterDone(c, nextLevels))) {
         showToast("Percorso completato! 🏆", "Hai finito tutti i capitoli: regalo in arrivo!");
       } else {
-        const next = chapters[chapterIndex + 1];
+        const next = chapters[ci + 1];
         showToast("Capitolo completato! 🎉", "Sbloccato: " + (next ? chapterLabel(next) : "il prossimo capitolo"));
       }
     }
@@ -292,6 +335,43 @@ export default function App() {
     showToast("Tutto eliminato 🗑️", "Le schede sono vuote: crea un nuovo percorso!");
   };
 
+  // ---------- gestione dei corsi (le tab): crea / rinomina / elimina ----------
+  const createTab = (name) => {
+    if (!name || programs[name]) return; // vuoto o gia' esistente
+    setPrograms((prev) => ({ ...prev, [name]: [] }));
+    setActiveTab(name);
+    setNewTabOpen(false);
+    showToast("Corso creato! 🎉", "\"" + name + "\" e' pronto: crea il primo capitolo.");
+  };
+
+  // rinomina: l'ordine delle tab segue quello di programs
+  const renameTab = (oldName, newName) => {
+    if (!newName || oldName === newName || programs[newName]) return;
+    setPrograms((prev) =>
+      Object.fromEntries(Object.entries(prev).map(([k, v]) => [k === oldName ? newName : k, v]))
+    );
+    if (activeTab === oldName) setActiveTab(newName);
+    // i livelli restano agganciati agli id dei nodi, non cambiano
+  };
+
+  // eliminare un corso toglie anche i livelli dei suoi nodi;
+  // se era l'ultimo, l'app parte da un corso vuoto di default
+  const deleteTab = (name) => {
+    setPrograms((prev) => {
+      const rest = Object.fromEntries(Object.entries(prev).filter(([k]) => k !== name));
+      if (Object.keys(rest).length === 0) return { Test: [] };
+      return rest;
+    });
+    const goneIds = new Set((programs[name] || []).flatMap((c) => c.nodes.map((n) => n.id)));
+    if (goneIds.size > 0) {
+      setLevels((prev) => Object.fromEntries(Object.entries(prev).filter(([id]) => !goneIds.has(id))));
+    }
+    if (activeTab === name) {
+      setActiveTab(Object.keys(programs).find((k) => k !== name) || DEFAULT_TAB);
+    }
+    showToast("Corso eliminato 🗑️", "\"" + name + "\" e tutti i suoi contenuti sono stati rimossi.");
+  };
+
   // ---------- memoria .json: esporta / importa / salva ----------
   const exportJson = () => {
     downloadJson("studiolingo.json", persistData);
@@ -307,7 +387,8 @@ export default function App() {
         if (!validateImport(data)) throw new Error("formato non valido");
         setPrograms(data.programs);
         setLevels(data.levels && typeof data.levels === "object" ? data.levels : {});
-        if (data.activeTab && TABS.includes(data.activeTab)) setActiveTab(data.activeTab);
+        if (data.activeTab && data.programs[data.activeTab]) setActiveTab(data.activeTab);
+        else if (!data.programs[DEFAULT_TAB]) setActiveTab(Object.keys(data.programs)[0]);
         setView("home");
         showToast("Importazione riuscita! ✅", "I contenuti del file sono stati caricati nell'app.");
       } catch {
@@ -326,61 +407,117 @@ export default function App() {
     setNamingNew(false);
   };
 
+  // ---------- gestione capitolo (popup aperto da ogni etichetta) ----------
+  const manageChapter = chapters.find((c) => c.id === manageChapterId) || null;
+
   // rinomina: il numero resta, cambia solo il nome
-  const editingChapter = chapters.find((c) => c.id === editingChapterId) || null;
-  const renameChapter = (name) => {
-    updateProgram((prev) => prev.map((c) => (c.id === editingChapterId ? { ...c, name } : c)));
-    setEditingChapterId(null);
+  const renameChapter = (chapterId, name) => {
+    updateProgram((prev) => prev.map((c) => (c.id === chapterId ? { ...c, name } : c)));
   };
 
-  // il popup ha chiesto cosa aggiungere:
-  //   "teoria" (📖 1 tap) / "esercizio" (🔨 3 tap) → nodo in fondo al sentiero
+  // riordina le lezioni del capitolo: scambia la lezione i-esima con
+  // la vicina (dir = −1 su, +1 giù)
+  const moveNode = (chapterId, index, dir) => {
+    updateProgram((prev) =>
+      prev.map((c) => {
+        if (c.id !== chapterId) return c;
+        const j = index + dir;
+        if (j < 0 || j >= c.nodes.length) return c;
+        const nodes = [...c.nodes];
+        [nodes[index], nodes[j]] = [nodes[j], nodes[index]];
+        return { ...c, nodes };
+      })
+    );
+  };
+
+  // il popup "Aggiungi" ha chiesto cosa aggiungere:
+  //   "teoria" / "esercizio" (+ steps scelti con −/+) → nuovo bottone
+  //     dentro il capitolo di addTargetChapterId (se impostato),
+  //     altrimenti in fondo al sentiero
   //   "capitolo" → nuovo separatore di capitolo in fondo al sentiero
-  const addNode = (kind) => {
+  const closeAddPopup = () => {
+    setPopupOpen(false);
+    setAddTargetChapterId(null);
+  };
+  const addNode = (kind, steps = 1) => {
     if (kind === "capitolo") {
       const capId = "cap-new-" + nextId.current++;
       updateProgram((prev) => [
         ...prev,
         { id: capId, num: prev.length + 1, name: "Nuovo capitolo", nodes: [] },
       ]);
-      setPopupOpen(false);
+      closeAddPopup();
       return;
     }
     const id = "new-" + nextId.current++;
-    const target = chapters.length - 1;
-    updateProgram((prev) =>
-      prev.map((c, i) =>
-        i === target
-          ? {
-              ...c,
-              nodes: [
-                ...c.nodes,
-                {
-                  id,
-                  nodeKind: kind,
-                  icon: kind === "teoria" ? "book" : "practice",
-                },
-              ],
-            }
-          : c
-      )
-    );
-    setPopupOpen(false);
+    const target = addTargetChapterId
+      ? chapters.findIndex((c) => c.id === addTargetChapterId)
+      : chapters.length - 1;
+    if (target >= 0) {
+      updateProgram((prev) =>
+        prev.map((c, i) =>
+          i === target
+            ? {
+                ...c,
+                nodes: [
+                  ...c.nodes,
+                  {
+                    id,
+                    nodeKind: kind,
+                    icon: kind === "teoria" ? "book" : "practice",
+                    steps, // step dal colore di partenza al verde
+                  },
+                ],
+              }
+            : c
+        )
+      );
+    }
+    closeAddPopup();
   };
+
+  // capitolo di destinazione del popup "Aggiungi" (per il testo del popup)
+  const addPopupTarget = chapters.find((c) => c.id === addTargetChapterId) || null;
 
   return (
     <div className="app">
       <TopBar xp={XP} streak={STREAK} />
-      <SubjectTabs tabs={TABS} active={activeTab} onSelect={setActiveTab} />
+      <SubjectTabs
+        tabs={tabs}
+        active={activeTab}
+        onSelect={setActiveTab}
+        onAddTab={() => setNewTabOpen(true)}
+      />
 
       {/* notifica + popup; se il file è corrotto al boot lo segnalo */}
       {toast && <Toast title={toast.title} text={toast.text} />}
-      {popupOpen && <AddNodePopup onChoose={addNode} onClose={() => setPopupOpen(false)} />}
-      {editingChapter && (
-        <ChapterEditPopup
-          currentName={editingChapter.name}
-          onSave={renameChapter}
-          onClose={() => setEditingChapterId(null)}
+      {popupOpen && (
+        <AddNodePopup
+          onChoose={addNode}
+          onClose={closeAddPopup}
+          targetLabel={addPopupTarget ? chapterLabel(addPopupTarget) : null}
+        />
+      )}
+      {studyPopup && (
+        <CompleteStudyPopup
+          nodeKind={studyPopup.node.nodeKind}
+          progress={levels[studyPopup.node.id] || 0}
+          max={nodeMax(studyPopup.node)}
+          onConfirm={confirmStudy}
+          onClose={() => setStudyPopup(null)}
+        />
+      )}
+      {manageChapter && (
+        <ChapterPopup
+          chapter={manageChapter}
+          onRename={(name) => renameChapter(manageChapter.id, name)}
+          onMove={(index, dir) => moveNode(manageChapter.id, index, dir)}
+          onAddNode={() => {
+            setAddTargetChapterId(manageChapter.id);
+            setManageChapterId(null);
+            setPopupOpen(true);
+          }}
+          onClose={() => setManageChapterId(null)}
         />
       )}
       {namingNew && (
@@ -391,9 +528,29 @@ export default function App() {
           onClose={() => setNamingNew(false)}
         />
       )}
+      {newTabOpen && (
+        <NewTabPopup
+          nameTaken={tabs}
+          onCreate={createTab}
+          onClose={() => setNewTabOpen(false)}
+        />
+      )}
 
       <main className="main">
-        {view === "settings" ? (
+        {view === "management" ? (
+          <ManagementSection
+            programs={programs}
+            levels={levels}
+            activeTab={activeTab}
+            onAddTab={() => setNewTabOpen(true)}
+            onRenameTab={renameTab}
+            onDeleteTab={deleteTab}
+            onOpenTab={(name) => {
+              setActiveTab(name);
+              setView("home");
+            }}
+          />
+        ) : view === "settings" ? (
           <SettingsSection
             onExport={exportJson}
             onImportFile={importJson}
@@ -430,7 +587,7 @@ export default function App() {
                   label={chapterLabel(chapter)}
                   status={status}
                   style={curveStyle()}
-                  onRename={() => setEditingChapterId(chapter.id)}
+                  onOpen={() => setManageChapterId(chapter.id)}
                 />
                 {chapter.nodes.map((node) => (
                   <PathNode
@@ -438,7 +595,7 @@ export default function App() {
                     {...node}
                     style={curveStyle()}
                     progress={levels[node.id] || 0}
-                    max={MAX_TAPS[node.nodeKind] || 1}
+                    max={nodeMax(node)}
                     locked={!unlocked}
                     onPress={() => pressNode(ci, node)}
                   />
@@ -464,9 +621,10 @@ export default function App() {
       </main>
 
       <BottomNav
-        active={view === "settings" ? "Impostazioni" : "Home"}
+        active={view === "settings" ? "Impostazioni" : view === "management" ? "Management Progetti" : "Home"}
         onSelect={(label) => {
           if (label === "Impostazioni") setView("settings");
+          else if (label === "Management Progetti") setView("management");
           else if (label === "Home") setView("home");
         }}
       />

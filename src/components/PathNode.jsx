@@ -1,4 +1,5 @@
 import { IconLock, icons } from "./icons";
+import { stepColor } from "./nodeColors";
 
 /*
  * NODO DEL PERCORSO — il cerchio con l'icona e il contatore.
@@ -7,26 +8,34 @@ import { IconLock, icons } from "./icons";
  *   teoria    → blu    → classe "studio-teoria"   (doppio cerchio, icona libro)
  *   esercizio → rosso  → classe "studio-pratica"  (martello)
  *
- * Colore a step (progress = tap completati, 0…max):
- *   esercizio: 0 = rosso → 1 = arancio → 2 = giallo → 3 = verde
- *   teoria:    0 = blu (colore attuale) → 1 = verde
- * Il livello è una classe CSS (.lvl0 … .lvl3): il colore del cerchio,
- * dell'ombra 3D e dell'icona cambia a ogni tap.
+ * Colore a step PERSONALIZZATO: ogni nodo ha il suo numero di step
+ * (max, scelto con −/+ quando il bottone viene aggiunto). Il colore
+ * del passo progress (0…max) viene interpolato in JS (nodeColors.js):
+ *   teoria:    blu → verde
+ *   esercizio: rosso → arancio → giallo → verde
+ * I colori vanno nel bottone come variabili CSS inline
+ * (--node-c bordo, --node-d ombra 3D, --node-t icona), così le regole
+ * ".node" e il meccanismo "premi 3D" dello stylesheet restano validi.
  *
  * icon:  chiave in icons.jsx (book, hammer, key…)
  * style: spostamento laterale sulla curva sinusoidale (variabile --x)
  * pill:  testolina opzionale da accanto al nodo (es. "Switch!")
- * progress: tap fatti (0…max) — guida il colore e il contatore n/max
- * max:      tap necessari per il colore finale
+ * progress: step fatti (0…max) — guidano il colore e il contatore n/max
+ * max:      step totali del nodo (colorazione finale = verde)
  * locked:   true se il capitolo non è ancora sbloccato → cerchio grigio
  *           con lucchetto e bottone disabilitato
- * onPress:  click sul bottone → progredisce di un livello
+ * onPress:  click sul bottone → apre il popup "Ho completato lo studio"
  */
 export default function PathNode({ nodeKind, icon, pill, progress = 0, max = 3, locked = false, onPress, style }) {
   const Icon = locked ? IconLock : icons[icon] || icons.book;
   const isExercise = nodeKind === "esercizio";
   const shown = locked ? "🔒" : progress + "/" + max;
   const lvl = Math.min(progress, max);
+  // colori del passo attuale; i nodi bloccati restano grigi (.locked)
+  const col = stepColor(nodeKind, lvl, max);
+  const colorVars = locked
+    ? undefined
+    : { "--node-c": col.c, "--node-d": col.d, "--node-t": col.d };
   return (
     <div className="node-row" style={style}>
       <button
@@ -38,6 +47,7 @@ export default function PathNode({ nodeKind, icon, pill, progress = 0, max = 3, 
           " lvl" + lvl +
           (locked ? " locked" : "")
         }
+        style={colorVars}
         aria-label={(locked ? "Bloccato" : isExercise ? "Bottone esercizio" : "Bottone teoria") + ", " + shown}
         onClick={onPress}
       >
