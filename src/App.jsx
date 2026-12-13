@@ -1,4 +1,4 @@
-import { Fragment, useEffect, useRef, useState } from "react";
+import { Fragment, useEffect, useMemo, useRef, useState } from "react";
 import TopBar from "./components/TopBar";
 import ChapterLabel from "./components/ChapterLabel";
 import PathNode from "./components/PathNode";
@@ -141,6 +141,23 @@ const isChapterDone = (chapter, levels) =>
 // etichetta mostrata nel sentiero: "Cap. N · nome"
 const chapterLabel = (ch) => "Cap. " + ch.num + " · " + ch.name;
 
+// il più alto numeretto tra gli id "new-N"/"cap-new-N" già presenti nei
+// programmi (anche importati da .json): serve per non riutilizzare id
+// e creare chiavi React duplicate
+const maxNumericId = (programs) => {
+  let max = 0;
+  for (const chapters of Object.values(programs || {}))
+    for (const c of chapters || []) {
+      const m = /^cap-new-(\d+)$/.exec(c.id);
+      if (m) max = Math.max(max, +m[1]);
+      for (const n of c.nodes || []) {
+        const nm = /^new-(\d+)$/.exec(n.id);
+        if (nm) max = Math.max(max, +nm[1]);
+      }
+    }
+  return max;
+};
+
 // Il programma di ogni tab: lista di capitoli (ognuno con nodi
 // teoria/esercizio). Le tab Inglese e Render NASCONO vuote: il
 // contenuto lo crei tu ("Dai un nome al capitolo" + ➕ in modalità
@@ -235,26 +252,31 @@ export default function App() {
   // popup "dai un nome al capitolo": true finché si battezza il primo capitolo
   const [namingNew, setNamingNew] = useState(false);
 
-  const nextId = useRef(1);
+  // partie dal più alto id numerico presente: niente collisioni
+  // con nodi/capitoli creati in una sessione precedente o importati
+  const nextId = useRef(maxNumericId(programs) + 1);
   const toastTimer = useRef(null);
 
   // il file .json da salvare: contenuti + livelli + tab attiva.
+  // Memoizzato: si ricalcola solo quando cambiano i dati, non a ogni render.
   // Si riscrive nel browser a ogni modifica → niente si perde.
-  const persistData = {
-    version: 2,
-    savedAt: new Date().toISOString(),
-    programs,
-    levels,
-    activeTab,
-  };
+  const persistData = useMemo(
+    () => ({
+      version: 2,
+      savedAt: new Date().toISOString(),
+      programs,
+      levels,
+      activeTab,
+    }),
+    [programs, levels, activeTab]
+  );
   useEffect(() => {
     try {
       localStorage.setItem(STORAGE_KEY, JSON.stringify(persistData));
     } catch {
       // storage pieno/non disponibile: l'app continua a funzionare
     }
-    // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [programs, levels, activeTab]);
+  }, [persistData]);
 
   // spostamento sinusoidale dell'i-esimo elemento del sentiero:
   // si azzera a ogni render, quindi è una funzione pura della posizione
@@ -264,11 +286,14 @@ export default function App() {
 
   // stato di completamento DEL PERCORSO (tab attiva): % di nodi
   // già verdi sul totale dei nodi — guida la barra nella StatusCard.
-  const totalNodes = chapters.reduce((sum, c) => sum + c.nodes.length, 0);
-  const doneNodes = chapters.reduce(
-    (sum, c) => sum + c.nodes.filter((n) => isNodeDone(n, levels)).length,
-    0
-  );
+  // Un solo passaggio sul sentiero.
+  let totalNodes = 0;
+  let doneNodes = 0;
+  for (const c of chapters)
+    for (const n of c.nodes) {
+      totalNodes++;
+      if (isNodeDone(n, levels)) doneNodes++;
+    }
   const progressPct = totalNodes === 0 ? 0 : Math.round((doneNodes / totalNodes) * 100);
 
   // il capitolo "corrente" è il primo non ancora completato:

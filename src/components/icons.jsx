@@ -60,15 +60,6 @@ export const IconHammer = (p) => (
   </Svg>
 );
 
-export const IconKey = (p) => (
-  <Svg {...p}>
-    <circle cx="8" cy="8" r="4.2" />
-    <path d="M11 11l8.5 8.5" />
-    <path d="M16.5 16.5l2.4-2.4" />
-    <path d="M13.8 13.8l1.7-1.7" />
-  </Svg>
-);
-
 /* --- reset --- */
 export const IconReset = (p) => (
   <Svg {...p}>
@@ -189,26 +180,15 @@ export const IconGear = (p) => (
   </Svg>
 );
 
-/* mappa usata dai componenti per scegliere l'icona dal dato */
+/* Mappa usata dai componenti per scegliere l'icona dal dato:
+   contiene solo le chiavi realmente richieste — "book"/"practice"
+   dai nodi del percorso (PathNode) e le voci della BottomNav.
+   Le altre icone sono componenti importati direttamente. */
 export const icons = {
   book: IconBook,
-  hammer: IconHammer,
-  key: IconKey,
-  practice: IconHammer, /* alias: i bottoni arancioni "studio-pratica" */
-  plus: IconPlus,
-  up: IconUp,
-  down: IconDown,
-  lock: IconLock,
-  check: IconCheck,
-  flag: IconFlag,
-  reset: IconReset,
-  gift: IconGift,
-  medal: IconMedal,
-  rocket: IconRocket,
-  save: IconSave,
-  star: IconStar,
-  flame: IconFlame,
+  practice: IconHammer, /* i bottoni arancioni "studio-pratica" */
   house: IconHouse,
+  star: IconStar,
   heart: IconHeart,
   chart: IconChart,
   gear: IconGear,

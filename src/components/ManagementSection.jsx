@@ -1,41 +1,6 @@
 import { useState } from "react";
 import { IconPlus } from "./icons";
 import { nodeMax } from "./nodeColors";
-export { NewTabPopup } from "./NewTabPopup";
-
-/*
- * TAB MATERIE — sostituiscono i "corsi" di Duolingo:
- * una pill per ogni materia/hobby + il tondo ➕ per aggiungerne una.
- * Le tab sono PIENE: il click su una pill chiama onSelect(t) e mostra
- * il relativo programma (anche quelle vuote: "Dai un nome al capitolo");
- * il ➕ chiama onAddTab() → App apre il popup per il nome del nuovo corso.
- */
-export default function SubjectTabs({ tabs, active, onSelect, onAddTab }) {
-  return (
-    <nav className="tabs" aria-label="Materie">
-      {tabs.map((t) => (
-        <button
-          key={t}
-          type="button"
-          className={"tab" + (t === active ? " active" : "")}
-          aria-current={t === active ? "page" : undefined}
-          onClick={onSelect ? () => onSelect(t) : undefined}
-        >
-          {t}
-        </button>
-      ))}
-      <button
-        type="button"
-        className="tab add"
-        aria-label="Aggiungi corso"
-        title="Aggiungi un nuovo corso"
-        onClick={onAddTab}
-      >
-        <IconPlus />
-      </button>
-    </nav>
-  );
-}
 
 /* ---------- SEZIONE MANAGEMENT PROGETTI ----------
    Pannello della voce omonima della bottom nav: gestisce i CORSI
@@ -53,6 +18,13 @@ export function ManagementSection({ programs, levels = {}, activeTab, onAddTab, 
 
   const tabNames = Object.keys(programs);
 
+  // un capitolo è completo se ha almeno un nodo e tutti sono verdi
+  const isChapterDone = (c) =>
+    c.nodes.length > 0 && c.nodes.every((n) => (levels[n.id] || 0) >= nodeMax(n));
+
+  // indice del primo capitolo non completato (calcolato una sola volta):
+  // i capitoli successivi restano bloccati (🔒) finché non si completa
+  // il corrente — stessa regola del sentiero in App.jsx
   return (
     <section className="settings" aria-label="Management progetti">
       <div className="settings-card">
@@ -73,10 +45,20 @@ export function ManagementSection({ programs, levels = {}, activeTab, onAddTab, 
           <ul className="mg-list">
             {tabNames.map((name) => {
               const chapters = programs[name] || [];
-              const nodes = chapters.flatMap((c) => c.nodes);
-              const totalSteps = nodes.reduce((s, n) => s + nodeMax(n), 0);
-              const doneSteps = nodes.reduce((s, n) => s + Math.min(levels[n.id] || 0, nodeMax(n)), 0);
+              // un solo passaggio sui nodi: step totali e step fatti
+              let totalSteps = 0;
+              let doneSteps = 0;
+              let nodeCount = 0;
+              for (const c of chapters)
+                for (const n of c.nodes) {
+                  const max = nodeMax(n);
+                  nodeCount++;
+                  totalSteps += max;
+                  doneSteps += Math.min(levels[n.id] || 0, max);
+                }
               const pct = totalSteps === 0 ? 0 : Math.round((doneSteps / totalSteps) * 100);
+              // primo capitolo non completato (una sola volta per corso)
+              const firstUnfinished = chapters.findIndex((c) => !isChapterDone(c));
 
               const renaming = editingTab === name;
               const confirming = confirmDelete === name;
@@ -115,7 +97,7 @@ export function ManagementSection({ programs, levels = {}, activeTab, onAddTab, 
                         <small>
                           {chapters.length === 0
                             ? "corso vuoto"
-                            : chapters.length + (chapters.length === 1 ? " capitolo" : " capitoli") + " · " + nodes.length + (nodes.length === 1 ? " bottone" : " bottoni") + " · " + pct + "%"}
+                            : chapters.length + (chapters.length === 1 ? " capitolo" : " capitoli") + " · " + nodeCount + (nodeCount === 1 ? " bottone" : " bottoni") + " · " + pct + "%"}
                         </small>
                       </button>
                     )}
@@ -159,10 +141,7 @@ export function ManagementSection({ programs, levels = {}, activeTab, onAddTab, 
                       ) : (
                         chapters.map((ch, i) => {
                           const chNodes = ch.nodes;
-                          const chDone = (c) =>
-                            c.nodes.length > 0 && c.nodes.every((n) => (levels[n.id] || 0) >= nodeMax(n));
-                          const allDone = chNodes.length > 0 && chNodes.every((n) => (levels[n.id] || 0) >= nodeMax(n));
-                          const firstUnfinished = chapters.findIndex((c) => !chDone(c));
+                          const allDone = isChapterDone(ch);
                           const locked = firstUnfinished !== -1 && i > firstUnfinished;
                           return (
                             <div key={ch.id} className="mg-chapter">

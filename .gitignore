@@ -3,4 +3,5 @@ dist/
 tools/
 npm-cache/
 *.local
+*.log
 .DS_Store

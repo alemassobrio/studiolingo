@@ -17,7 +17,7 @@ Il file ha questa forma (versionata, per migrazioni future):
 
 ```json
 {
-  "version": 1,
+  "version": 2,
   "savedAt": "2026-12-12T10:00:00.000Z",
   "activeTab": "Inglese",
   "programs": { "Test": [ …capitoli/nodi… ], "Inglese": [], "Render": [] },
@@ -28,7 +28,7 @@ Il file ha questa forma (versionata, per migrazioni future):
 ## Stack
 
 - **React 19 + Vite 6** — progetto multi-file, pronto da aprire in VSCode
-- Stile fortemente ispirato a Duolingo: bordi spessi, ombre "3D" sui bottoni, font Fredoka/Nunito, sentiero a zig-zag
+- Stile fortemente ispirato a Duolingo: bordi spessi, ombre "3D" sui bottoni, font Fredoka/Nunito, sentiero a onda sinusoidale
 
 ## Avvio in locale
 
@@ -63,20 +63,25 @@ src/
 ├── styles/global.css     design system in stile Duolingo
 └── components/
     ├── icons.jsx         icone SVG inline (disegnate a tratto, stile doodle)
+    ├── nodeColors.js     palette e interpolazione colori a step dei nodi
     ├── TopBar.jsx        logo 😊, wordmark [STUDIO]LINGO, ★ XP, 🔥 streak
     ├── SubjectTabs.jsx   tab materie (Test/Inglese/Render) + ➕ — cliccabili, ognuna col suo programma
-    ├── ChapterLabel.jsx  etichetta capitolo (CAP. …) — cliccabile per rinominare
-    ├── ChapterEditPopup.jsx popup con campo testo per rinominare il capitolo
+    ├── NewTabPopup.jsx   popup per battezzare un nuovo corso (tab)
+    ├── ChapterLabel.jsx  etichetta capitolo (CAP. …) — cliccabile per gestirlo
+    ├── ChapterPopup.jsx  popup gestione capitolo: rinomina, riordina lezioni, ➕ nodi
+    ├── ChapterEditPopup.jsx popup con campo testo per rinominare/battezzare un capitolo
     ├── PathNode.jsx      nodo teoria/esercizio con contatore 0/1 · 0/3
     ├── AddNodeButton.jsx bottone ➕ "Aggiungi nodo" (apre il popup)
     ├── ShowToggle.jsx    toggle accanto a RESET: attiva la modalità modifica
     ├── SettingsSection.jsx pannello Impostazioni: memoria .json (esporta/importa)
+    ├── ManagementSection.jsx pannello Management Progetti: gestisce i corsi
     ├── NewChapterButton.jsx segnaposto "Dai un nome al capitolo" (tab vuota)
     ├── GiftButton.jsx    pulsante REGALO viola (al posto del ➕ quando è nascosto)
-    ├── AddNodePopup.jsx  popup: scegli tipo blocco → teoria o esercizio
+    ├── AddNodePopup.jsx  popup: scegli tipo blocco → teoria/esercizio/capitolo + numero di step
+    ├── CompleteStudyPopup.jsx popup "Ho completato lo studio" (conferma dell'advance)
     ├── Toast.jsx         notifica "Capitolo completato!"
-    ├── StatusCard.jsx    "Completamento percorso" + stella + REGALO!
-    └── BottomNav.jsx     HOME · WISHLIST · MANAGEMENT PROGETTI · GRAFICO PROGRESSI · IMPOSTAZIONI (Home e Impostazioni funzionanti)
+    ├── StatusCard.jsx    "Completamento percorso" + medaglia + razzo 🚀 + REGALO!
+    └── BottomNav.jsx     HOME · WISHLIST · MANAGEMENT PROGETTI · GRAFICO PROGRESSI · IMPOSTAZIONI (Home, Management e Impostazioni funzionanti)
 ```
 
 ## Meccaniche attive

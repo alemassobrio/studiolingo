@@ -18,7 +18,7 @@ import { IconSave } from "./icons";
  * onRestoreTest(): ripristina il programma completo di Test (facoltativo)
  * onClearAll(): svuota tutte le schede (facoltativo)
  */
-export default function SettingsSection({ onExport, onImportFile, onSaveNow, onRestoreTest, onClearAll, savedLabel }) {
+export default function SettingsSection({ onExport, onImportFile, onSaveNow, onRestoreTest, onClearAll }) {
   // "Elimina tutto" chiede una seconda conferma prima di agire
   const [confirmClear, setConfirmClear] = useState(false);
   return (
@@ -30,7 +30,7 @@ export default function SettingsSection({ onExport, onImportFile, onSaveNow, onR
             <h2>Memoria dell'app</h2>
             <p>
               I contenuti che crei (capitoli, nodi e progressi) restano
-              salvati nel browser. {savedLabel}
+              salvati nel browser.
             </p>
           </div>
         </div>
