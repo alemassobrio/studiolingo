@@ -97,4 +97,4 @@ src/
 - **Impostazioni → Manutenzione**: **Ripristina schede Test** (riporta il programma completo di Test, progressi di Test azzerati) ed **Elimina tutto** (svuota tutte le schede e azzera i livelli; chiede una seconda conferma).
 - **Reset**: azzera i livelli dei bottoni e richiude i capitoli.
 
-> Il logo attuale è la faccino sorridente del disegno (SVG). Quando vuoi mettere la mascotte polpo-lampadina, basta aggiungere l'immagine in `public/` e sostituirla in `TopBar.jsx`.
+> Il logo è la mascotte polpo-lampadina: `src/assets/studiolingo-logo.png` (PNG trasparente, usato in `TopBar.jsx`). Le icone per schermata Home e favicon in `public/icons/` sono generate dalla stessa immagine.

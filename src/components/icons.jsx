@@ -19,16 +19,6 @@ const Svg = ({ children, className = "", ...rest }) => (
   </svg>
 );
 
-/* --- logo: la faccino sorridente del disegno --- */
-export const Logo = (p) => (
-  <Svg {...p}>
-    <circle cx="12" cy="12" r="9.2" />
-    <circle cx="8.8" cy="10" r="1.3" fill="currentColor" stroke="none" />
-    <circle cx="15.2" cy="10" r="1.3" fill="currentColor" stroke="none" />
-    <path d="M8.4 14.2c1 1.5 2.2 2.2 3.6 2.2s2.6-.7 3.6-2.2" />
-  </Svg>
-);
-
 /* --- statistiche --- */
 export const IconStar = (p) => (
   <Svg {...p}>

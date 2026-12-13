@@ -92,8 +92,8 @@ body::before {
   border-bottom: 2px solid var(--line);
 }
 .brand { display: flex; align-items: center; gap: 9px; min-width: 0; }
-.logo { width: 42px; height: 42px; color: var(--green); flex: none; }
-.logo .icon { width: 100%; height: 100%; }
+.logo { width: 42px; height: 42px; flex: none; }
+.logo img { display: block; width: 100%; height: 100%; object-fit: contain; }
 .wordmark {
   font-family: "Fredoka", sans-serif; font-weight: 700; font-size: 19px;
   letter-spacing: .5px; color: var(--navy); white-space: nowrap;
