@@ -2,7 +2,12 @@
 <html lang="it">
   <head>
     <meta charset="UTF-8" />
-    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <!-- Viewport “immersivo”: maximum-scale/user-scalable=no disattivano lo zoom
+         (pinch + doppio tap) su Chrome/Android; iOS Safari lo ignora, per questo
+         il CSS (touch-action: manipulation) e zoomGuard.js lo rafforzano a livello
+         di evento. viewport-fit=cover fa fluire l'interfaccia sotto la safe-area
+         (notch / barra home) sfruttando già i env(safe-area-inset-*) esistenti. -->
+    <meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, user-scalable=no, viewport-fit=cover" />
     <title>STUDIOLINGO</title>
     <meta name="description" content="STUDIOLINGO — gamifica i tuoi piani di studio, lavoro e hobby in stile Duolingo" />
     

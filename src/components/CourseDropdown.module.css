@@ -43,13 +43,36 @@
   outline-offset: 4px;
 }
 
-/* ---------- Chevron: ruota di 180deg all'apertura ---------- */
-.chevron {
+
+
+/* ---------- Hamburger -> X: in apertura le due linee esterne
+   ruotano di +/-45deg e convergono al centro (transform-origin
+   center) mentre la linea centrale sfuma. Timing 250ms ease-in-out,
+   coerente con il resto delle transizioni dell'app. Al hover un
+   leggero scale-up, come gli altri bottoni. */
+.hamburger {
   flex: none;
   transition: transform 250ms ease-in-out;
 }
-.chevronOpen {
-  transform: rotate(180deg);
+.hamburger line {
+  transform-box: fill-box;   /* ogni linea ruota attorno al proprio centro */
+  transform-origin: center;
+  transition: transform 250ms ease-in-out, opacity 250ms ease-in-out;
+}
+/* X: linea alta ruota +45deg e scende al centro, linea bassa
+   -45deg e sale, la centrale dissolve */
+.hamburgerOpen .lineTop {
+  transform: translateY(6px) rotate(45deg);
+}
+.hamburgerOpen .lineMid {
+  opacity: 0;
+  transform: scaleX(0.2);
+}
+.hamburgerOpen .lineBot {
+  transform: translateY(-6px) rotate(-45deg);
+}
+.trigger:hover:not(:disabled) .hamburger {
+  transform: scale(1.15);
 }
 
 /* ---------- Card ORIZZONTALE: fluttua sopra il contenuto ----------
@@ -80,15 +103,34 @@
   overflow-x: auto;
   scrollbar-width: none;
   border-radius: 20px;
-  background: var(--neu-base, #E0E0E0);
-  box-shadow: -10px 10px 24px rgba(103, 103, 103, 0.55),
-              10px -10px 24px #ffffff;
-  /* ombreggiatura interna ai lati: le pill che escono dal bordo fanno
-     "sfuma" dolcemente invece di sembrare tagliate a metà quando si
-     scorre la riga */
-  --fade-edge: 30px;
-  -webkit-mask-image: linear-gradient(to right, transparent, #000 var(--fade-edge), #000 calc(100% - var(--fade-edge)), transparent);
-  mask-image: linear-gradient(to right, transparent, #000 var(--fade-edge), #000 calc(100% - var(--fade-edge)), transparent);
+  /* ---- Effetto GLASS (vetro): fondo semi-trasparente + blur ----
+     Alpha ridotta (0.6 -> 0.35): il fondo del dropdown è più
+     trasparente e si distingue dallo sfondo circostante; il blur
+     resta visibile perché lo sfondo non è mai del tutto opaco. */
+  background: rgba(235, 235, 238, 0.35);
+  /* Sfocatura del contenuto sottostante; -webkit- per Safari/iOS.
+     saturate(140%) ravviva i colori dietro il vetro. Proprietà
+     statica: nessuna transizione aggiunta, come da specifiche. */
+  -webkit-backdrop-filter: blur(14px) saturate(140%);
+  backdrop-filter: blur(14px) saturate(140%);
+  /* Cornice SOTTILE ma ben DEFINITA su tutti e quattro i lati:
+     confine nitido del blocco, al posto della dissolvenza sfumata
+     rimossa. Grigio scuro del design system, semi-trasparente per
+     restare dentro l'estetica glass ma sempre visibile. */
+  border: 1.5px solid rgba(103, 103, 103, 0.55);
+  /* Ombra multi-livello in stile glass:
+     1) diffusa -> il menu "flotta" sulla pagina
+     2) ravvicinata -> profondità/aderenza
+     3) inset bianco in alto -> riflesso di luce sul bordo vetro
+     (le ombre direzionali neumorfe sono sostituite: il glass le
+     renderebbe incoerenti) */
+  box-shadow: 0 12px 32px rgba(103, 103, 103, 0.28),
+              0 4px 12px rgba(103, 103, 103, 0.16),
+              inset 0 1px 0 rgba(255, 255, 255, 0.5);
+  /* La dissolvenza sfumata sui lati (--fade-edge + mask-image) è
+     stata RIMOSSA: era la causa per cui il blocco "spariva" ai
+     confini destro e sinistro. I bordi ora sono nitidi su tutti e
+     quattro i lati, definiti dalla cornice sopra. */
   opacity: 0;
   transform: translateY(-10px);
   transform-origin: top center;
@@ -99,6 +141,13 @@
               visibility 250ms ease-in-out;
 }
 .menu::-webkit-scrollbar { display: none; }
+/* Fallback: browser senza backdrop-filter -> fondo quasi pieno per
+   mantenere la leggibilità delle pill (si perde solo la sfocatura) */
+@supports not ((backdrop-filter: blur(1px)) or (-webkit-backdrop-filter: blur(1px))) {
+  .menu {
+    background: rgba(235, 235, 238, 0.94);
+  }
+}
 .menuOpen {
   opacity: 1;
   transform: translateY(0);
@@ -120,6 +169,8 @@
   text-transform: uppercase;
   color: var(--neu-text, #52525B);
   background: var(--neu-btn-grad, linear-gradient(225deg, #f0f0f0, #cacaca));
+  /* Ombra NEUTRA: token standard del design system (grigio #676767),
+     come tutti gli altri bottoni dell'app — nessun colore d'accento */
   box-shadow: var(--neu-btn-shadow, -8px 8px 14px #676767, 8px -8px 14px #ffffff);
   transition: box-shadow 150ms ease, color 150ms ease;
 }
@@ -150,7 +201,8 @@
 /* ---------- Movimenti ridotti ---------- */
 @media (prefers-reduced-motion: reduce) {
   .trigger,
-  .chevron,
+  .hamburger,
+  .hamburger line,
   .menu,
   .tabItem {
     transition: none;

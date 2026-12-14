@@ -19,6 +19,8 @@ import SettingsSection from "./components/SettingsSection";
 import Toast from "./components/Toast";
 import StatusCard from "./components/StatusCard";
 import BottomNav from "./components/BottomNav";
+import { detectDevice, getOrientation, isValidDeviceType, deviceLabel } from "./deviceProfile";
+import { initZoomGuard } from "./zoomGuard";
 
 /* ============================================================
    STUDIOLINGO — schermata Home
@@ -226,6 +228,19 @@ export default function App() {
   // (esercizio arriva a 3 → verde, teoria a 1 → verde)
   const [levels, setLevels] = useState(persisted ? persisted.levels : {});
 
+  // Profilo dispositivo (smartphone / tablet-portrait / tablet-landscape /
+  // desktop): al boot si legge dai dati persistiti; se assente (primo avvio)
+  // si esegue una rilevazione automatica e la si salva nel .json. Il pulsante
+  // "Verifica proporzioni schermo" in Impostazioni riesegue la rilevazione.
+  const [deviceState, setDeviceState] = useState(() => {
+    const stored = persisted && persisted.device;
+    if (stored && isValidDeviceType(stored.type)) return stored;
+    return detectDevice();
+  });
+
+  // Orientamento live: guida il layout adattivo e la mostra in Impostazioni.
+  const [orientation, setOrientation] = useState(getOrientation);
+
   // popup "Aggiungi nodo" + toast "capitolo completato"
   const [popupOpen, setPopupOpen] = useState(false);
   const [toast, setToast] = useState(null);
@@ -266,13 +281,14 @@ export default function App() {
   // Si riscrive nel browser a ogni modifica → niente si perde.
   const persistData = useMemo(
     () => ({
-      version: 2,
+      version: 3,
       savedAt: new Date().toISOString(),
+      device: deviceState,
       programs,
       levels,
       activeTab,
     }),
-    [programs, levels, activeTab]
+    [programs, levels, activeTab, deviceState]
   );
   useEffect(() => {
     try {
@@ -281,6 +297,53 @@ export default function App() {
       // storage pieno/non disponibile: l'app continua a funzionare
     }
   }, [persistData]);
+
+  // Applica il profilo di layout al documento: il CSS legge data-device
+  // (custom properties per formato) e data-orientation (regole orientamento).
+  useEffect(() => {
+    document.documentElement.setAttribute("data-device", deviceState.type);
+  }, [deviceState.type]);
+
+  // Traccia l'orientamento con la Screen Orientation API dove supportata,
+  // con fallback su orientationchange + matchMedia. Si AGGIORNA solo lo
+  // stato/layout: non si chiama mai screen.orientation.lock() (vedi nota
+  // in deviceProfile.js — il lock non esiste su iOS e blocca l'utente).
+  useEffect(() => {
+    const apply = () => {
+      const next = getOrientation();
+      document.documentElement.setAttribute("data-orientation", next);
+      setOrientation((prev) => (prev === next ? prev : next));
+    };
+    apply(); // stato iniziale coerente con il dispositivo corrente
+
+    // Tre sorgenti COMPLEMENTARI, tutte attive insieme (non mutually
+    // esclusive): il change di matchMedia scatta a ogni inversione del
+    // viewport (anche al resize della finestra desktop), orientationchange
+    // è la rete di sicurezza legacy, screen.orientation.change copre la
+    // rotazione fisica su mobile. Tenerle tutte evita stati "stali" se
+    // una sola sorgente non notifica il cambio.
+    const mq = window.matchMedia("(orientation: landscape)");
+    const onMQ = () => apply();
+    if (mq.addEventListener) mq.addEventListener("change", onMQ);
+    else mq.addListener(onMQ); // Safari < 14
+    window.addEventListener("orientationchange", apply);
+    const so = window.screen && window.screen.orientation;
+    if (so && typeof so.addEventListener === "function") {
+      so.addEventListener("change", apply);
+    }
+    return () => {
+      if (mq.removeEventListener) mq.removeEventListener("change", onMQ);
+      else mq.removeListener(onMQ);
+      window.removeEventListener("orientationchange", apply);
+      if (so && typeof so.removeEventListener === "function") {
+        so.removeEventListener("change", apply);
+      }
+    };
+  }, []);
+
+  // Blocco dei gesti di zoom (pinch, doppio tap, Ctrl+rotella) per
+  // l'esperienza immersiva da home screen. Il cleanup rimuove i listener.
+  useEffect(() => initZoomGuard(), []);
 
   // spostamento sinusoidale dell'i-esimo elemento del sentiero:
   // si azzera a ogni render, quindi è una funzione pura della posizione
@@ -345,6 +408,15 @@ export default function App() {
   };
 
   const resetAll = () => setLevels({});
+
+  // "Verifica proporzioni schermo": riesegue la rilevazione e aggiorna il
+  // profilo salvato nel .json. Utile quando lo stesso file viene aperto su
+  // un dispositivo diverso, o dopo un cambio di formato ambiguo.
+  const verifyScreen = () => {
+    const next = detectDevice();
+    setDeviceState(next);
+    showToast("Proporzioni schermo verificate", "Profilo di layout: " + deviceLabel(next.type) + ".");
+  };
 
   // impostazioni: ripristina il programma completo di Test (copia fresca)
   // e azzera i livelli dei suoi nodi, così riparte come nuovo.
@@ -516,12 +588,19 @@ export default function App() {
       {/* overlay fuori dal flusso: trigger "Scegli Corso" a sinistra e
           gruppo RESET + toggle a destra, entrambi alla stessa altezza */}
       <div className="overlay-bar">
-        <CourseDropdown
-          tabs={tabs}
-          active={activeTab}
-          onTabSelect={setActiveTab}
-          onAddTab={() => setNewTabOpen(true)}
-        />
+        {/* MODIFICA 2: il trigger (ora a icona hamburger) viene montato
+            SOLO nella schermata Home. Nelle altre viste il pulsante non
+            e' presente nel DOM: .overlay-bar e' position:absolute con
+            pointer-events:none, quindi la sua assenza non provoca
+            alcuno spostamento di layout ne' stili rotti. */}
+        {view === "home" && (
+          <CourseDropdown
+            tabs={tabs}
+            active={activeTab}
+            onTabSelect={setActiveTab}
+            onAddTab={() => setNewTabOpen(true)}
+          />
+        )}
         {view === "home" && (
           <div className="path-tools">
             <button type="button" className="reset" onClick={resetAll} title="Ripristina i bottoni alla situazione di partenza">
@@ -627,6 +706,9 @@ export default function App() {
             onImportFile={importJson}
             onRestoreTest={restoreTest}
             onClearAll={clearAll}
+            deviceType={deviceState.type}
+            orientation={orientation}
+            onVerifyScreen={verifyScreen}
             onSaveNow={() => {
               try {
                 localStorage.setItem(STORAGE_KEY, JSON.stringify(persistData));

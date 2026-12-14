@@ -1,3 +1,13 @@
+/*
+ * MODIFICA 1: il trigger non mostra piu' l'etichetta testuale
+ * "Scegli Corso" ma un'icona hamburger SVG inline (3 linee).
+ * MODIFICA 2 (vedi App.jsx): il componente e' montato solo nella
+ * schermata Home. L'icona hamburger si trasforma in una X in
+ * apertura (linee esterne ruotano di +/-45deg e convergono al
+ * centro, la centrale sfuma) con timing 250ms ease-in-out, coerente
+ * con le transizioni esistenti. Dropdown, handler e accessibilita'
+ * invariati (aria-haspopup/aria-expanded, Escape, click-outside).
+ */
 import { useCallback, useEffect, useRef, useState } from "react";
 import styles from "./CourseDropdown.module.css";
 
@@ -15,20 +25,21 @@ export interface CourseDropdownProps {
   onTabSelect?: (tabName: string) => void;
   /** Callback del tasto "Nuovo": aggiunge un corso (come la sezione tab). */
   onAddTab?: () => void;
-  /** Etichetta del trigger (default: "Scegli Corso"). */
-  label?: string;
 }
 
 /**
- * Trigger dropdown "Scegli Corso" ancorato a sinistra del contenitore.
- * All'apertura rivela una CARD ORIZZONTALE (una riga, come la sezione
+ * Trigger dropdown a icona HAMBURGER ancorato a sinistra del
+ * contenitore (etichetta testuale rimossa, aria-label="Menu").
+ * In apertura l'icona diventa una X (simbolo di chiusura) e rivela
+ * una CARD ORIZZONTALE (una riga, come la sezione
  * tab delle materie) con TUTTE le funzioni di quella sezione: ogni tab
  * corso selezionabile + il tasto "Nuovo" per aggiungere un corso.
  * L'overlay e' assoluto sopra il contenuto scorrevole (non influisce
  * sul flusso del documento), con transizione di 250ms. Si chiude con
  * click fuori, Escape o nuova scelta.
  *
- * Accessibilita': aria-haspopup/aria-expanded sul trigger, role="menu"
+ * Accessibilita': aria-label="Menu" + aria-haspopup/aria-expanded sul
+ * trigger, role="menu"
  * con role="menuitem" sulle voci, navigazione con Tab/Enter/Space,
  * Escape per chiudere, frecce per aprire.
  */
@@ -37,7 +48,6 @@ export default function CourseDropdown({
   active,
   onTabSelect,
   onAddTab,
-  label = "Scegli Corso",
 }: CourseDropdownProps) {
   const [open, setOpen] = useState(false);
   const rootRef = useRef<HTMLDivElement | null>(null);
@@ -85,6 +95,7 @@ export default function CourseDropdown({
       <button
         type="button"
         className={styles.trigger}
+        aria-label="Menu"
         aria-haspopup="menu"
         aria-expanded={open}
         onClick={() => setOpen((wasOpen) => !wasOpen)}
@@ -95,12 +106,14 @@ export default function CourseDropdown({
           }
         }}
       >
-        <span>{label}</span>
+        {/* Icona hamburger -> X in apertura: le due linee esterne
+            ruotano e convergono al centro, la centrale sfuma.
+            Timing 250ms ease-in-out come il resto dell'app. */}
         <svg
-          className={styles.chevron + (open ? " " + styles.chevronOpen : "")}
+          className={styles.hamburger + (open ? " " + styles.hamburgerOpen : "")}
           viewBox="0 0 24 24"
-          width="14"
-          height="14"
+          width="18"
+          height="18"
           fill="none"
           stroke="currentColor"
           strokeWidth="2.2"
@@ -109,7 +122,9 @@ export default function CourseDropdown({
           aria-hidden="true"
           focusable="false"
         >
-          <polyline points="6 9 12 15 18 9" />
+          <line className={styles.lineTop} x1="4" y1="6" x2="20" y2="6" />
+          <line className={styles.lineMid} x1="4" y1="12" x2="20" y2="12" />
+          <line className={styles.lineBot} x1="4" y1="18" x2="20" y2="18" />
         </svg>
       </button>
 

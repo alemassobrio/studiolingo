@@ -106,12 +106,17 @@ h1, h2, h3 {
 
 /* ---------- TELA DELL'APP (colonna mobile centrata) ---------- */
 .app {
-  max-width: 520px;
+  /* max-width guidato dal profilo dispositivo (data-device su <html>):
+     il default 520px è il formato smartphone verticale di riferimento. */
+  max-width: var(--app-max-width, 520px);
   margin: 0 auto;
   height: 100dvh;
   display: flex;
   flex-direction: column;
   background: var(--neu-base);
+  /* contesto di posizionamento: l'.overlay-bar (absolute) si allinea alla
+     colonna centrata anche su schermi larghi, invece che ai bordi del viewport */
+  position: relative;
 }
 
 /* ---------- TOP BAR ---------- */
@@ -324,12 +329,18 @@ h1, h2, h3 {
   padding: 20px var(--edge-gap) 0;
   overflow-x: clip;   /* nasconde le ombre fuori dai lati senza creare un context di clipping verticale: il menu del dropdown può estendersi fuori */
   overflow-y: auto;
+  /* container query: le card di Impostazioni/Management diventano multicolonna
+     quando l'area内容 è larga (tablet/desktop) e tornano a colonna singola
+     se la finestra desktop viene ristretta. Nessuna overlay fissa vive qui
+     dentro (toast/modale sono portal/sibling), quindi la containment è sicura. */
+  container-type: inline-size;
+  container-name: main;
 }
 
 .path-zone { position: relative; }
 .path {
   display: flex; flex-direction: column; align-items: center;
-  gap: 26px;
+  gap: var(--path-gap, 26px);
   padding: 8px 0 18px;
 }
 
@@ -374,9 +385,9 @@ h1, h2, h3 {
 .node-row { display: flex; align-items: center; gap: 13px; }
 
 .node {
-  width: 78px; height: 78px; border-radius: 50%;
+  width: var(--node-size, 78px); height: var(--node-size, 78px); border-radius: 50%;
   display: flex; align-items: center; justify-content: center;
-  font-weight: 700; font-size: 16.5px; letter-spacing: 0.4px;
+  font-weight: 700; font-size: var(--node-font, 16.5px); letter-spacing: 0.4px;
   line-height: 1;
 }
 /* nodo bloccato: incavato e tenue */
@@ -393,14 +404,21 @@ h1, h2, h3 {
      --node-sh rgba ombra estrusa
    Il trattamento neumorfico resta identico: gradiente 225deg con
    luce in alto a destra (--node-l → --node-c) e coppia di ombre —
-   quella in basso a sinistra e' tinta sul colore (--node-sh), la
-   luce in alto a destra resta bianca come tutte le superfici.
+   quella in basso a sinistra è NEUTRA (grigio del design system,
+   --node-sh) e la luce in alto a destra resta bianca come tutte le
+   superfici: nessuna ombra colorata in tutta l'app.
    Al press il gradiente si inverte (tono scuro in alto) e le ombre
    diventano inset: il disco si affonda nella superficie. */
 .node:not(.locked) {
-  background: linear-gradient(225deg, var(--node-l), var(--node-c));
-  box-shadow: -8px 8px 14px var(--node-sh),
-              8px -8px 14px var(--neu-light);
+  /* Gradiente a TRE stop: luce in alto a destra, colore base al
+     centro e tono scuro che chiude il bordo in basso a sinistra —
+     il disco appare più bombato verso l'esterno. */
+  background: linear-gradient(225deg, var(--node-l), var(--node-c) 62%, var(--node-d));
+  /* Ombre leggermente più morbide (blur 14 -> 16px): il bordo
+     dell'ombra si allarga e accentua il gonfiore, restando
+     "un pochino" rispetto al trattamento originale. */
+  box-shadow: -8px 8px 16px var(--node-sh),
+              8px -8px 16px var(--neu-light);
 }
 
 .node:not(.locked):active:not(:disabled) {
@@ -495,7 +513,9 @@ h1, h2, h3 {
   height: 100%;
   border-radius: inherit;
   background: linear-gradient(145deg, var(--neu-accent), #9370DB);
-  box-shadow: 0 0 10px rgba(123, 104, 238, 0.5);
+  /* bagliore NEUTRO: grigio standard del design system (stessa
+     tonalità di --neu-raised) al posto del viola d'accento */
+  box-shadow: 0 0 10px rgba(103, 103, 103, 0.5);
   transition: width 300ms ease;
 }
 /* indicatore che segue la punta del riempimento */
@@ -548,7 +568,11 @@ h1, h2, h3 {
 .nav-item.active .nav-icon { color: var(--neu-accent); }
 
 /* ---------- SEZIONE IMPOSTAZIONI ---------- */
-.settings { padding-top: 4px; }
+/* Le card sono figlie dirette di .settings: il gap del flex è l'UNICA
+   sorgente di spazio tra una card e l'altra, così la spaziatura è
+   identica su smartphone, tablet e desktop (prima lo spazio esisteva
+   solo come margin-top sulla card .danger, rendendolo irregolare). */
+.settings { padding-top: 4px; display: flex; flex-direction: column; gap: 20px; }
 .settings-card {
   border-radius: 1.5rem;
   padding: 18px 16px;
@@ -574,7 +598,7 @@ h1, h2, h3 {
   color: var(--neu-accent);
 }
 
-.settings-card.danger { margin-top: 20px; }
+/* nessun margine qui: lo spazio fra le card è governato dal gap di .settings */
 .settings-note { margin: 14px 0 0; font-size: 11.5px; line-height: 1.5; }
 .settings-note code {
   padding: 1px 5px;
@@ -712,7 +736,8 @@ h1, h2, h3 {
   height: 100%;
   border-radius: inherit;
   background: linear-gradient(145deg, var(--neu-accent), #9370DB);
-  box-shadow: 0 0 10px rgba(123, 104, 238, 0.5);
+  /* bagliore NEUTRO: grigio standard del design system, come .status-fill */
+  box-shadow: 0 0 10px rgba(103, 103, 103, 0.5);
   transition: width 300ms ease;
 }
 
@@ -1119,3 +1144,118 @@ h1, h2, h3 {
 .cm-empty { font-size: 12.5px; color: var(--neu-text); padding: 10px 4px; }
 .cm-empty.small { padding: 4px; font-size: 11.5px; }
 .cm-danger { margin-top: 14px; padding-top: 10px; border-top: 1px solid var(--neu-dark); }
+
+
+/* ==========================================================================
+   LAYOUT ADATTIVO PER PROFILO DISPOSITIVO  (vedi src/deviceProfile.js)
+   --------------------------------------------------------------------------
+   La classificazione (smartphone / tablet-portrait / tablet-landscape /
+   desktop) viene persistita nel .json e applicata come data-device su
+   <html>. Qui ogni profilo imposta solo delle CUSTOM PROPERTIES: le regole
+   dei componenti (.app, .node, .path, --edge-gap) le consumano gia.
+   Definire solo variabili evita guerre di specificita con le media query
+   storiche (es. @media max-width:400px), che continuano a funzionare.
+   ========================================================================== */
+
+:root {
+  /* default = smartphone verticale: identico al design di riferimento */
+  --app-max-width: 520px;
+  --node-size: 78px;
+  --node-font: 16.5px;
+  --path-gap: 26px;
+}
+
+/* iPad / tablet in verticale: colonna più larga, target più comodi */
+html[data-device="tablet-portrait"] {
+  --app-max-width: 720px;
+  --edge-gap: 18px;
+  --node-size: 86px;
+  --node-font: 18px;
+  --path-gap: 30px;
+}
+
+/* Tablet in orizzontale: colonna larga ma altezza contenuta → ritmo compatto */
+html[data-device="tablet-landscape"] {
+  --app-max-width: 900px;
+  --edge-gap: 20px;
+  --node-size: 82px;
+  --node-font: 17px;
+  --path-gap: 22px;
+}
+
+/* Desktop: colonna ampia, tipografia e target più generosi */
+html[data-device="desktop"] {
+  --app-max-width: 960px;
+  --edge-gap: 24px;
+  --node-size: 92px;
+  --node-font: 18px;
+  --path-gap: 32px;
+}
+
+/* ---------- ORIENTAMENTO: strategia A (layout bloccato al verticale) ----
+   Su smartphone RUOTATO in orizzontale NON si passa a un layout
+   orizzontale: la struttura resta quella verticale (colonna centrata,
+   stessi componenti) e si comprime solo il ritmo verticale perche il
+   viewport e basso; il testo va a capo da sola nella griglia fissa.
+   Perche non si blocca lo schermo con screen.orientation.lock():
+   l'API non esiste su iOS Safari (target primario da home screen) e su
+   Android richiede fullscreen/standalone; un overlay "ruota il
+   dispositivo" (opzione B) bloccherebbe l'uso a chi tiene il telefono
+   in orizzontale. Bloccare solo il LAYOUT e cross-browser e non ruba
+   il controllo all'utente. La Screen Orientation API resta usata per
+   LEGGERE l'orientamento (vedi App.jsx), mai per bloccarlo. */
+html[data-device="smartphone"][data-orientation="landscape"] {
+  --path-gap: 18px;   /* meno aria tra i nodi: il viewport in orizzontale e basso */
+  --edge-gap: 12px;   /* bordi leggermente più stretti dentro la colonna fissa */
+}
+
+/* ---------- ESPERIENZA IMMERSIVA: NIENTE ZOOM ---------------------------
+   Tre livelli (vedi anche il meta viewport in index.html e zoomGuard.js):
+   1. meta user-scalable=no / maximum-scale=1  → Chrome/Android;
+   2. touch-action: manipulation qui sotto     → toglie double-tap-zoom e
+      il ritardo da 300 ms; il pinch resta coperto dai listener JS;
+   3. zoomGuard.js (gesture WebKit + multi-touch + Ctrl/rotella) → iOS.
+   -webkit-text-size-adjust evita che iOS ingrandisca il testo in
+   orizzontale, rompendo il layout "bloccato" della strategia A. */
+html {
+  -webkit-text-size-adjust: 100%;
+  text-size-adjust: 100%;
+  touch-action: manipulation;
+}
+body { touch-action: manipulation; }
+button, a, input, select, textarea, label, [role="button"] {
+  touch-action: manipulation;
+}
+
+/* ---------- CONTAINER QUERY: component-responsive fluidi ---------------
+   .main e il container (container-type: inline-size). Le card di
+   Impostazioni vanno in due colonne quando l'area e larga (tablet e
+   desktop) e tornano a colonna singola se la finestra desktop viene
+   ristretta: il layout resta corretto anche ridimensionando il browser. */
+@container main (min-width: 620px) {
+  .settings {
+    display: grid;
+    grid-template-columns: repeat(2, 1fr);
+    gap: 20px;   /* stesso ritmo del flex verticale: uniforme anche in griglia */
+    align-items: start;
+  }
+  /* la zona distruttiva resta a tutta larghezza: è un'azione a rischio */
+  .settings .settings-card.danger { grid-column: 1 / -1; }
+}
+
+/* ---------- CARD "Schermo e layout" (Impostazioni) --------------------- */
+.device-status {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+  margin: 2px 0 14px;
+}
+/* la base .pill e volutamente minuscola/uppercase: qui la ingrandiamo
+   perche mostra valori leggibili (Profilo / Orientamento) */
+.device-pill {
+  font-size: 12px;
+  letter-spacing: 0.2px;
+  text-transform: none;
+  padding: 6px 12px;
+}
+.device-pill strong { font-weight: 800; }

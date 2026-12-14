@@ -1,4 +1,5 @@
 import { useState } from "react";
+import { deviceLabel, ORIENTATION_LABELS } from "../deviceProfile";
 
 /*
  * SEZIONE IMPOSTAZIONI — pannello mostrato dalla voce "Impostazioni"
@@ -19,8 +20,12 @@ import { useState } from "react";
  * onSaveNow(): salva subito (facoltativo)
  * onRestoreTest(): ripristina il programma completo di Test (facoltativo)
  * onClearAll(): svuota tutte le schede (facoltativo)
+ * onVerifyScreen(): riesegue la rilevazione del formato schermo (facoltativo)
+ *
+ * deviceType / orientation: profilo e orientamento correnti, mostrati come
+ * chip di stato nella card "Schermo e layout".
  */
-export default function SettingsSection({ onExport, onImportFile, onSaveNow, onRestoreTest, onClearAll }) {
+export default function SettingsSection({ onExport, onImportFile, onSaveNow, onRestoreTest, onClearAll, deviceType, orientation, onVerifyScreen }) {
   // "Elimina tutto" chiede una seconda conferma prima di agire
   const [confirmClear, setConfirmClear] = useState(false);
   return (
@@ -62,6 +67,50 @@ export default function SettingsSection({ onExport, onImportFile, onSaveNow, onR
         <p className="settings-note">
           L'esportazione crea un file <code>.json</code> sul tuo dispositivo;
           l'importazione lo ricarica in app e sostituisce i contenuti attuali.
+        </p>
+      </div>
+
+      {/* Card "Schermo e layout": mostra il profilo rilevato e permette di
+          rieseguire la verifica. È una semplice action (niente conferma
+          distruttiva), coerente con le altre card. */}
+      <div className="settings-card">
+        <div className="settings-head">
+          <div>
+            <h2>Schermo e layout</h2>
+            <p>
+              Il layout si adatta al formato del dispositivo. Al primo avvio le
+              proporzioni dello schermo vengono rilevate una volta e salvate nei
+              dati dell'app.
+            </p>
+          </div>
+        </div>
+
+        <div className="device-status" role="status" aria-live="polite">
+          <span className="pill device-pill">
+            Profilo: <strong>{deviceLabel(deviceType)}</strong>
+          </span>
+          <span className="pill device-pill">
+            Orientamento: <strong>{ORIENTATION_LABELS[orientation] || orientation}</strong>
+          </span>
+        </div>
+
+        {onVerifyScreen && (
+          <div className="settings-actions">
+            <button
+              type="button"
+              className="settings-btn j-sky"
+              onClick={onVerifyScreen}
+              title="Rileva di nuovo dimensioni e formato dello schermo"
+            >
+              Verifica proporzioni schermo
+            </button>
+          </div>
+        )}
+
+        <p className="settings-note">
+          La verifica rileva dimensioni, rapporto d'aspetto e user-agent e
+          aggiorna il profilo di layout salvato. Su smartphone il layout resta
+          verticale anche se ruoti il dispositivo.
         </p>
       </div>
 

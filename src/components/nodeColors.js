@@ -11,9 +11,11 @@
 
    Per ogni step si calcolano QUATTRO valori:
      c  → colore base del disco
-     d  → tono più scuro (ombra / lato "schiacciato")
+     d  → tono più scuro (lato "schiacciato" del gradiente al press)
      l  → tono schiarito (luce in alto a destra del gradiente 225deg)
-     sh → rgba dell'ombra estrusa in basso a sinistra
+     sh → rgba dell'ombra estrusa in basso a sinistra: SEMPRE
+           NEUTRA (grigio del design system), come tutti gli altri
+           bottoni dell'app — nessuna tinta sul colore del disco
    PathNode li passa come variabili CSS inline (--node-c, --node-d,
    --node-l, --node-sh) e lo stylesheet li applica mantenendo il
    trattamento neumorfico (gradiente + coppie di ombre).
@@ -36,11 +38,10 @@ const ESERCIZIO = [
 // tono chiaro per la luce del gradiente: mezcla il base col bianco
 const LIGHTEN = (hex) => mix(hex, "#ffffff", 0.42);
 
-// ombra estrusa: il tono scuro con trasparenza, come l'ombra grigia
-// --neu-btn-shadow ma tinta sul colore del disco
-function shadowOf(hex) {
-  const [r, g, b] = hexToRgb(hex);
-  return `rgba(${r}, ${g}, ${b}, 0.55)`;
+// ombra estrusa NEUTRA: stesso grigio dei token dell'app
+// (--neu-raised / --neu-btn-shadow), nessuna tinta sul colore del disco
+function shadowOf() {
+  return "rgba(103, 103, 103, 0.55)";
 }
 
 // step di partenza per tipo (i nodi senza "steps" usano questi)
@@ -64,7 +65,7 @@ function mix(a, b, t) {
 
 /* Colore del passo p (0…max) di un bottone con max step totali:
    interpola lungo la palette pastello del tipo. Restituisce
-   { c, d, l, sh }: base, scuro, chiaro (luce) e rgba ombra. */
+   { c, d, l, sh }: base, scuro, chiaro (luce) e rgba ombra NEUTRA. */
 export function stepColor(nodeKind, p, max) {
   const stops = nodeKind === "teoria" ? TEORIA : ESERCIZIO;
   const t = max <= 0 ? 1 : Math.min(1, Math.max(0, p / max));
@@ -73,5 +74,5 @@ export function stepColor(nodeKind, p, max) {
   const f = pos - i;
   const c = mix(stops[i].c, stops[i + 1].c, f);
   const d = mix(stops[i].d, stops[i + 1].d, f);
-  return { c, d, l: LIGHTEN(c), sh: shadowOf(d) };
+  return { c, d, l: LIGHTEN(c), sh: shadowOf() };
 }
