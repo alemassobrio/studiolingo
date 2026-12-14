@@ -386,6 +386,29 @@ h1, h2, h3 {
   cursor: not-allowed;
 }
 
+/* ---------- NODI A COLORI A STEP (teoria / esercizio) ----------
+   I bottoni del percorso non bloccati ricevono il colore del loro
+   step come variabili inline da PathNode (nodeColors.js):
+     --node-c  colore base · --node-d tono scuro · --node-l luce
+     --node-sh rgba ombra estrusa
+   Il trattamento neumorfico resta identico: gradiente 225deg con
+   luce in alto a destra (--node-l → --node-c) e coppia di ombre —
+   quella in basso a sinistra e' tinta sul colore (--node-sh), la
+   luce in alto a destra resta bianca come tutte le superfici.
+   Al press il gradiente si inverte (tono scuro in alto) e le ombre
+   diventano inset: il disco si affonda nella superficie. */
+.node:not(.locked) {
+  background: linear-gradient(225deg, var(--node-l), var(--node-c));
+  box-shadow: -8px 8px 14px var(--node-sh),
+              8px -8px 14px var(--neu-light);
+}
+
+.node:not(.locked):active:not(:disabled) {
+  background: linear-gradient(225deg, var(--node-c), var(--node-d));
+  box-shadow: inset -8px 8px 14px var(--node-sh),
+              inset 8px -8px 14px var(--node-l);
+}
+
 /* pillola piccola (SWITCH!, REGALO!) */
 .pill {
   display: inline-block;

@@ -9,9 +9,9 @@ import { stepColor } from "./nodeColors";
  * corallo l'esercizio. Il nodo bloccato e' argilla opaca e vuota.
  *
  * Colore a step PERSONALIZZATO: interpolato in JS (nodeColors.js)
- * e passato come variabili CSS inline (--node-c / --node-d), cosi'
- * le regole ".node" e il meccanismo "squish" dello stylesheet restano
- * validi.
+ * e passato come variabili CSS inline (--node-c / --node-d / --node-l
+ * / --node-sh), cosi' le regole ".node" e il trattamento neumorfico
+ * dello stylesheet restano validi.
  *
  * style: spostamento laterale sulla curva sinusoidale (variabile --x)
  * pill:  testolina opzionale da accanto al nodo (es. "Switch!")
@@ -28,7 +28,7 @@ export default function PathNode({ nodeKind, pill, progress = 0, max = 3, locked
   const col = stepColor(nodeKind, lvl, max);
   const colorVars = locked
     ? undefined
-    : { "--node-c": col.c, "--node-d": col.d };
+    : { "--node-c": col.c, "--node-d": col.d, "--node-l": col.l, "--node-sh": col.sh };
   return (
     <div className="node-row" style={style}>
       <button
