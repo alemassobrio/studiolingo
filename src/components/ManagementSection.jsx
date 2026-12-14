@@ -11,7 +11,7 @@ import { nodeMax } from "./nodeColors";
        con l'anteprima dei bottoni (pallino azzurro teoria / corallo
        esercizio, con i loro step) e lo stato (dichiarato in sr-only).
    In fondo: "Aggiungi corso" (jelly coral, solo testo). */
-export function ManagementSection({ programs, levels = {}, activeTab, onAddTab, onRenameTab, onDeleteTab, onOpenTab }) {
+export function ManagementSection({ programs, levels = {}, activeTab, onAddTab, onRenameTab, onDeleteTab, onManageTab, onOpenTab }) {
   const [editingTab, setEditingTab] = useState(null); // nome del corso in rinomina
   const [confirmDelete, setConfirmDelete] = useState(null); // nome in attesa di conferma
   const [openChapterTab, setOpenChapterTab] = useState(activeTab); // accordione espansa
@@ -32,7 +32,7 @@ export function ManagementSection({ programs, levels = {}, activeTab, onAddTab, 
       <header className="mg-hero">
         <div className="mg-hero-text">
           <h2>I tuoi corsi</h2>
-          <p>Rinomina, apri o elimina i corsi. Ogni corso ha il suo programma di capitoli e bottoni.</p>
+          <p>Modifica o elimina i corsi. Ogni corso ha il suo programma di capitoli e bottoni.</p>
         </div>
         <div className="mg-stats">
           <div className="mg-stat">
@@ -120,13 +120,10 @@ export function ManagementSection({ programs, levels = {}, activeTab, onAddTab, 
                   <span className={"mg-pct" + (pct === 100 ? " full" : "")}>{pct}%</span>
 
                   <span className="mg-actions">
-                    {name !== activeTab && (
-                      <button type="button" className="mg-open" title="Apri il corso" aria-label={"Apri " + name} onClick={() => onOpenTab(name)}>
-                        Apri
-                      </button>
-                    )}
-                    <button type="button" title="Rinomina" aria-label={"Rinomina " + name} onClick={() => setEditingTab(name)}>
-                      Rinomina
+                    {/* apre la card modale di gestione: lì si rinomina, riordina
+                        e si completa il corso — niente più "Rinomina" qui */}
+                    <button type="button" className="mg-open" title="Modifica il corso" aria-label={"Modifica " + name} onClick={() => onManageTab?.(name)}>
+                      Modifica
                     </button>
                     <button
                       type="button"

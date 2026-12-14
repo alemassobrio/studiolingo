@@ -7,6 +7,7 @@ import AddNodeButton from "./components/AddNodeButton";
 import AddNodePopup from "./components/AddNodePopup";
 import { NewTabPopup } from "./components/NewTabPopup";
 import { ManagementSection } from "./components/ManagementSection";
+import CourseManageModal from "./components/CourseManageModal";
 import ChapterEditPopup from "./components/ChapterEditPopup";
 import ChapterPopup from "./components/ChapterPopup";
 import CompleteStudyPopup from "./components/CompleteStudyPopup";
@@ -241,6 +242,9 @@ export default function App() {
 
   // popup "nuovo corso" (bottone "Nuovo" accanto alle tab / da Management)
   const [newTabOpen, setNewTabOpen] = useState(false);
+
+  // nome del corso aperto nella card modale di gestione (null = chiusa)
+  const [manageCourseName, setManageCourseName] = useState(null);
 
   // toggle accanto al RESET = MODALITÀ MODIFICA: accesa compare il
   // bottone "Aggiungi"; spenta compare il pulsante "Ricompensa!" (se ci sono capitoli)
@@ -573,6 +577,33 @@ export default function App() {
           onClose={() => setNewTabOpen(false)}
         />
       )}
+      {manageCourseName && programs[manageCourseName] && (
+        <CourseManageModal
+          courseName={manageCourseName}
+          chapters={programs[manageCourseName]}
+          levels={levels}
+          takenNames={tabs}
+          onRenameCourse={renameTab}
+          onSetChapters={(updater) =>
+            setPrograms((prev) => ({
+              ...prev,
+              [manageCourseName]: updater(prev[manageCourseName] || []),
+            }))
+          }
+          onSetNodeLevel={(nodeId, level) =>
+            setLevels((prev) => {
+              const next = { ...prev };
+              if (level === null) delete next[nodeId];
+              else next[nodeId] = level;
+              return next;
+            })
+          }
+          onDeleteCourse={(name) => { deleteTab(name); setManageCourseName(null); }}
+          onGoToPath={() => { setActiveTab(manageCourseName); setManageCourseName(null); setView("home"); }}
+          onClose={() => setManageCourseName(null)}
+          onToast={showToast}
+        />
+      )}
 
       <main className="main">
         {/* RESET + toggle: ora vivono nell'.overlay-bar sopra il sentiero */}
@@ -584,6 +615,7 @@ export default function App() {
             onAddTab={() => setNewTabOpen(true)}
             onRenameTab={renameTab}
             onDeleteTab={deleteTab}
+            onManageTab={setManageCourseName}
             onOpenTab={(name) => {
               setActiveTab(name);
               setView("home");
