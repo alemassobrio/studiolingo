@@ -1,10 +1,11 @@
 import { Fragment, useEffect, useMemo, useRef, useState } from "react";
 import TopBar from "./components/TopBar";
+import CourseDropdown from "./components/CourseDropdown";
 import ChapterLabel from "./components/ChapterLabel";
 import PathNode from "./components/PathNode";
 import AddNodeButton from "./components/AddNodeButton";
 import AddNodePopup from "./components/AddNodePopup";
-import SubjectTabs, { NewTabPopup } from "./components/SubjectTabs";
+import { NewTabPopup } from "./components/NewTabPopup";
 import { ManagementSection } from "./components/ManagementSection";
 import ChapterEditPopup from "./components/ChapterEditPopup";
 import ChapterPopup from "./components/ChapterPopup";
@@ -16,7 +17,6 @@ import NewChapterButton from "./components/NewChapterButton";
 import SettingsSection from "./components/SettingsSection";
 import Toast from "./components/Toast";
 import StatusCard from "./components/StatusCard";
-import { IconReset } from "./components/icons";
 import BottomNav from "./components/BottomNav";
 
 /* ============================================================
@@ -33,7 +33,7 @@ import BottomNav from "./components/BottomNav";
    per battezzare e creare il primo capitolo. La tab "Test" invece è
    già piena (programma completo di prova).
    Il toggle accanto al RESET attiva la MODIFICA: solo lì compare il
-   tasto ➕ "Aggiungi"; fuori modifica compare il pulsante REGALO 🎁
+   bottone "Aggiungi"; fuori modifica compare il pulsante "Ricompensa!"
    (da quando esiste almeno un capitolo).
 
    STRUTTURA MODULARE: il sentiero è uno stato React con id stabili.
@@ -51,8 +51,8 @@ import BottomNav from "./components/BottomNav";
    accanto avanza di uno step solo dopo la conferma.
 
    PROGRESSIONE A CAPITOLI: si gioca solo il primo capitolo; i nodi
-   degli altri capitoli sono bloccati (🔒) finché non completi tutti
-   i nodi del capitolo corrente. A capitolo finito parte una notifica
+   degli altri capitoli sono bloccati (argilla opaca) finché non
+   completi tutti i nodi del capitolo corrente. A capitolo finito parte una notifica
    (toast) e si sblocca il capitolo successivo.
    ogni capitolo ha un numero e un nome separati (l'etichetta è
    "Cap. N · nome"): toccando l'etichetta — bloccato, corrente o
@@ -72,7 +72,7 @@ const SINE_AMP = 46;
 const SINE_STEP = 0.9;
 
 // Le "materie" (i corsi) sono DINAMICHE: nascono da INITIAL_PROGRAMS
-// ma si possono aggiungere (➕ accanto alle tab), rinominare ed
+// ma si possono aggiungere (bottone "Nuovo" accanto alle tab), rinominare ed
 // eliminare dalla sezione "Management Progetti" della bottom nav.
 // L'elenco dei nomi si salva nel .json (campo "tabs") e si ricostruisce
 // dalle chiavi di programs se manca (file vecchi).
@@ -160,8 +160,8 @@ const maxNumericId = (programs) => {
 
 // Il programma di ogni tab: lista di capitoli (ognuno con nodi
 // teoria/esercizio). Le tab Inglese e Render NASCONO vuote: il
-// contenuto lo crei tu ("Dai un nome al capitolo" + ➕ in modalità
-// modifica). La tab "Test" invece nasce GIÀ PIENA con un programma
+// contenuto lo crei tu ("Dai un nome al capitolo" + "Aggiungi" in
+// modalità modifica). La tab "Test" invece nasce GIÀ PIENA con un programma
 // completo per provare subito tutte le meccaniche.
 // Gli id dei nodi/capitoli sono stabili: i progressi sono agganciati
 // all'id, non alla posizione, e le tab non si contaminano fra loro.
@@ -174,9 +174,9 @@ const INITIAL_PROGRAMS = {
       num: 1,
       name: "Le basi",
       nodes: [
-        { id: "t-n1", nodeKind: "teoria", icon: "book" },
-        { id: "t-n2", nodeKind: "esercizio", icon: "practice" },
-        { id: "t-n3", nodeKind: "esercizio", icon: "practice", pill: "Switch!" },
+        { id: "t-n1", nodeKind: "teoria" },
+        { id: "t-n2", nodeKind: "esercizio" },
+        { id: "t-n3", nodeKind: "esercizio", pill: "Switch!" },
       ],
     },
     {
@@ -184,8 +184,8 @@ const INITIAL_PROGRAMS = {
       num: 2,
       name: "Livello intermedio",
       nodes: [
-        { id: "t-n4", nodeKind: "teoria", icon: "book" },
-        { id: "t-n5", nodeKind: "esercizio", icon: "practice" },
+        { id: "t-n4", nodeKind: "teoria" },
+        { id: "t-n5", nodeKind: "esercizio" },
       ],
     },
     {
@@ -193,8 +193,8 @@ const INITIAL_PROGRAMS = {
       num: 3,
       name: "Sfida finale",
       nodes: [
-        { id: "t-n6", nodeKind: "esercizio", icon: "practice" },
-        { id: "t-n7", nodeKind: "teoria", icon: "book" },
+        { id: "t-n6", nodeKind: "esercizio" },
+        { id: "t-n7", nodeKind: "teoria" },
       ],
     },
   ],
@@ -239,11 +239,11 @@ export default function App() {
   // capitolo (dal popup di gestione); null = in fondo al sentiero
   const [addTargetChapterId, setAddTargetChapterId] = useState(null);
 
-  // popup "nuovo corso" (➕ accanto alle tab / da Management)
+  // popup "nuovo corso" (bottone "Nuovo" accanto alle tab / da Management)
   const [newTabOpen, setNewTabOpen] = useState(false);
 
   // toggle accanto al RESET = MODALITÀ MODIFICA: accesa compare il
-  // tasto ➕ "Aggiungi"; spenta compare il pulsante REGALO (se ci sono capitoli)
+  // bottone "Aggiungi"; spenta compare il pulsante "Ricompensa!" (se ci sono capitoli)
   const [editMode, setEditMode] = useState(true);
 
   // sezione attiva: "home" (sentiero) oppure "impostazioni"
@@ -332,10 +332,10 @@ export default function App() {
 
     if (!isChapterDone(chapter, levels) && isChapterDone(chapter, nextLevels)) {
       if (chapters.every((c) => isChapterDone(c, nextLevels))) {
-        showToast("Percorso completato! 🏆", "Hai finito tutti i capitoli: regalo in arrivo!");
+        showToast("Percorso completato!", "Hai finito tutti i capitoli: regalo in arrivo!");
       } else {
         const next = chapters[ci + 1];
-        showToast("Capitolo completato! 🎉", "Sbloccato: " + (next ? chapterLabel(next) : "il prossimo capitolo"));
+        showToast("Capitolo completato!", "Sbloccato: " + (next ? chapterLabel(next) : "il prossimo capitolo"));
       }
     }
   };
@@ -349,7 +349,7 @@ export default function App() {
     const freshIds = new Set(fresh.flatMap((c) => c.nodes.map((n) => n.id)));
     setPrograms((prev) => ({ ...prev, Test: fresh }));
     setLevels((prev) => Object.fromEntries(Object.entries(prev).filter(([id]) => !freshIds.has(id))));
-    showToast("Schede Test ripristinate ✅", "Il programma completo di Test è di nuovo pronto.");
+    showToast("Schede Test ripristinate", "Il programma completo di Test è di nuovo pronto.");
   };
 
   // impostazioni: elimina tutto → tutte le schede vuote e zero progressi
@@ -357,7 +357,7 @@ export default function App() {
     setPrograms(Object.fromEntries(Object.keys(INITIAL_PROGRAMS).map((k) => [k, []])));
     setLevels({});
     setActiveTab(DEFAULT_TAB);
-    showToast("Tutto eliminato 🗑️", "Le schede sono vuote: crea un nuovo percorso!");
+    showToast("Tutto eliminato", "Le schede sono vuote: crea un nuovo percorso!");
   };
 
   // ---------- gestione dei corsi (le tab): crea / rinomina / elimina ----------
@@ -366,7 +366,7 @@ export default function App() {
     setPrograms((prev) => ({ ...prev, [name]: [] }));
     setActiveTab(name);
     setNewTabOpen(false);
-    showToast("Corso creato! 🎉", "\"" + name + "\" e' pronto: crea il primo capitolo.");
+    showToast("Corso creato!", "\"" + name + "\" e' pronto: crea il primo capitolo.");
   };
 
   // rinomina: l'ordine delle tab segue quello di programs
@@ -394,7 +394,7 @@ export default function App() {
     if (activeTab === name) {
       setActiveTab(Object.keys(programs).find((k) => k !== name) || DEFAULT_TAB);
     }
-    showToast("Corso eliminato 🗑️", "\"" + name + "\" e tutti i suoi contenuti sono stati rimossi.");
+    showToast("Corso eliminato", "\"" + name + "\" e tutti i suoi contenuti sono stati rimossi.");
   };
 
   // ---------- memoria .json: esporta / importa / salva ----------
@@ -415,9 +415,9 @@ export default function App() {
         if (data.activeTab && data.programs[data.activeTab]) setActiveTab(data.activeTab);
         else if (!data.programs[DEFAULT_TAB]) setActiveTab(Object.keys(data.programs)[0]);
         setView("home");
-        showToast("Importazione riuscita! ✅", "I contenuti del file sono stati caricati nell'app.");
+        showToast("Importazione riuscita!", "I contenuti del file sono stati caricati nell'app.");
       } catch {
-        showToast("File non valido ❌", "Usa un file .json esportato da STUDIOLINGO.");
+        showToast("File non valido", "Usa un file .json esportato da STUDIOLINGO.");
       }
     };
     reader.readAsText(file);
@@ -489,7 +489,6 @@ export default function App() {
                   {
                     id,
                     nodeKind: kind,
-                    icon: kind === "teoria" ? "book" : "practice",
                     steps, // step dal colore di partenza al verde
                   },
                 ],
@@ -507,13 +506,27 @@ export default function App() {
   return (
     <div className="app">
       <TopBar xp={XP} streak={STREAK} />
-      <SubjectTabs
-        tabs={tabs}
-        active={activeTab}
-        onSelect={setActiveTab}
-        onAddTab={() => setNewTabOpen(true)}
-      />
-
+      {/* selector a tendina "Scegli Corso": in overlay (position fisso
+          fuori dal flusso) — nessuna riga nel layout: il sentiero scorre
+          sotto di esso. Il trigger si allinea all'altezza di RESET + toggle */}
+      {/* overlay fuori dal flusso: trigger "Scegli Corso" a sinistra e
+          gruppo RESET + toggle a destra, entrambi alla stessa altezza */}
+      <div className="overlay-bar">
+        <CourseDropdown
+          tabs={tabs}
+          active={activeTab}
+          onTabSelect={setActiveTab}
+          onAddTab={() => setNewTabOpen(true)}
+        />
+        {view === "home" && (
+          <div className="path-tools">
+            <button type="button" className="reset" onClick={resetAll} title="Ripristina i bottoni alla situazione di partenza">
+              Reset
+            </button>
+            <ShowToggle checked={editMode} onChange={setEditMode} />
+          </div>
+        )}
+      </div>
       {/* notifica + popup; se il file è corrotto al boot lo segnalo */}
       {toast && <Toast title={toast.title} text={toast.text} />}
       {popupOpen && (
@@ -562,6 +575,7 @@ export default function App() {
       )}
 
       <main className="main">
+        {/* RESET + toggle: ora vivono nell'.overlay-bar sopra il sentiero */}
         {view === "management" ? (
           <ManagementSection
             programs={programs}
@@ -584,24 +598,15 @@ export default function App() {
             onSaveNow={() => {
               try {
                 localStorage.setItem(STORAGE_KEY, JSON.stringify(persistData));
-                showToast("Salvataggio completato 💾", "I dati dell'app sono aggiornati nel browser.");
+                showToast("Salvataggio completato", "I dati dell'app sono aggiornati nel browser.");
               } catch {
-                showToast("Salvataggio non riuscito ❌", "Storage del browser non disponibile.");
+                showToast("Salvataggio non riuscito", "Storage del browser non disponibile.");
               }
             }}
           />
         ) : (
         <>
         <div className="path-zone">
-          {/* RESET + toggle "mostra/nascondi aggiungi nodo" in overlay */}
-          <div className="path-tools">
-            <button type="button" className="reset" onClick={resetAll} title="Ripristina i bottoni alla situazione di partenza">
-              <IconReset />
-              <span className="reset-label">Reset</span>
-            </button>
-            <ShowToggle checked={editMode} onChange={setEditMode} />
-          </div>
-
           <div className="path">
           {chapters.map((chapter, ci) => {
             const unlocked = ci <= unlockedLimit;
@@ -629,8 +634,8 @@ export default function App() {
             );
           })}
           {/* tab vuota → segnaposto "dai un nome al capitolo";
-              in modifica → ➕ Aggiungi; fuori modifica con almeno un
-              capitolo → pulsante REGALO */}
+              in modifica → bottone "Aggiungi"; fuori modifica con almeno
+              un capitolo → pulsante "Ricompensa!" */}
           {chapters.length === 0 && <NewChapterButton onCreate={() => setNamingNew(true)} />}
           {editMode ? (
             <AddNodeButton onAdd={() => setPopupOpen(true)} />
@@ -639,11 +644,14 @@ export default function App() {
           ) : null}
           </div>
         </div>
-
-        <StatusCard progress={progressPct} />
         </>
         )}
       </main>
+
+      {/* card "Completamento percorso": fascia FISSA tra l'area scorrevole
+          e la bottom nav — nessun bottone può apparire nello spazio tra
+          i suoi bordi e la nav (l'area scorre solo sopra di essa). */}
+      {view === "home" && <StatusCard progress={progressPct} />}
 
       <BottomNav
         active={view === "settings" ? "Impostazioni" : view === "management" ? "Management Progetti" : "Home"}

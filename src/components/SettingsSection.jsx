@@ -1,16 +1,18 @@
 import { useState } from "react";
-import { IconSave } from "./icons";
 
 /*
  * SEZIONE IMPOSTAZIONI — pannello mostrato dalla voce "Impostazioni"
  * della bottom nav. Contiene il sistema di memoria in JSON:
- *   • SALVA ORA             → scrive subito il file .json su disco;
- *   • ESPORTA .JSON         → scarica il file dei contenuti;
- *   • IMPORTA .JSON         → sceglie un file e richiama onImport.
+ *   • SALVA ORA (teal)    → scrive subito il file .json su disco;
+ *   • ESPORTA .JSON (sky) → scarica il file dei contenuti;
+ *   • IMPORTA .JSON (sun) → sceglie un file e richiama onImport.
  * E la zona "manutenzione":
- *   • RIPRISTINA SCHEDE TEST → riporta il programma di Test al completo;
- *   • ELIMINA TUTTO          → svuota tutte le schede (doppia conferma).
+ *   • RIPRISTINA SCHEDE TEST (bubble) → riporta il programma di Test al completo;
+ *   • ELIMINA TUTTO (danger, diventa "Sei sicuro?" armed sun) → svuota tutto.
  * I salvataggi automatici nel tempo sono gestiti dall'app.
+ *
+ * I bottoni usano i modificatori jelly condivisi (j-teal, j-sky, j-sun,
+ * j-bubble, j-danger, j-armed): stesse fisiche di squish per tutti.
  *
  * onExport(): esporta il file .json
  * onImportFile(file): riceve il File scelto dall'utente
@@ -25,7 +27,6 @@ export default function SettingsSection({ onExport, onImportFile, onSaveNow, onR
     <section className="settings" aria-label="Impostazioni">
       <div className="settings-card">
         <div className="settings-head">
-          <span className="settings-icon"><IconSave /></span>
           <div>
             <h2>Memoria dell'app</h2>
             <p>
@@ -37,14 +38,14 @@ export default function SettingsSection({ onExport, onImportFile, onSaveNow, onR
 
         <div className="settings-actions">
           {onSaveNow && (
-            <button type="button" className="settings-btn green" onClick={onSaveNow}>
+            <button type="button" className="settings-btn j-teal" onClick={onSaveNow}>
               Salva ora
             </button>
           )}
-          <button type="button" className="settings-btn blue" onClick={onExport}>
+          <button type="button" className="settings-btn j-sky" onClick={onExport}>
             Esporta .json
           </button>
-          <label className="settings-btn orange">
+          <label className="settings-btn j-sun">
             Importa .json
             <input
               type="file"
@@ -66,7 +67,6 @@ export default function SettingsSection({ onExport, onImportFile, onSaveNow, onR
 
       <div className="settings-card danger">
         <div className="settings-head">
-          <span className="settings-icon red"><IconTrash /></span>
           <div>
             <h2>Manutenzione</h2>
             <p>Ripristina il programma di prova o azzera tutto.</p>
@@ -75,14 +75,14 @@ export default function SettingsSection({ onExport, onImportFile, onSaveNow, onR
 
         <div className="settings-actions">
           {onRestoreTest && (
-            <button type="button" className="settings-btn purple" onClick={onRestoreTest}>
+            <button type="button" className="settings-btn j-bubble" onClick={onRestoreTest}>
               Ripristina schede Test
             </button>
           )}
           {onClearAll && (
             <button
               type="button"
-              className={"settings-btn red" + (confirmClear ? " armed" : "")}
+              className={"settings-btn " + (confirmClear ? "j-armed" : "j-danger")}
               onClick={() => {
                 if (confirmClear) {
                   onClearAll();
@@ -105,17 +105,5 @@ export default function SettingsSection({ onExport, onImportFile, onSaveNow, onR
         </p>
       </div>
     </section>
-  );
-}
-
-/* piccolo cestino per la card "Manutenzione" */
-function IconTrash() {
-  return (
-    <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.2" strokeLinecap="round" strokeLinejoin="round" className="icon" aria-hidden="true">
-      <path d="M4 6.5h16" />
-      <path d="M9 6.5V4.8c0-.7.5-1.3 1.2-1.3h3.6c.7 0 1.2.6 1.2 1.3v1.7" />
-      <path d="M6.5 6.5l1 12.2c.1 1 .9 1.8 2 1.8h5c1.1 0 1.9-.8 2-1.8l1-12.2" />
-      <path d="M10 10.5v6M14 10.5v6" />
-    </svg>
   );
 }

@@ -1,8 +1,8 @@
 /*
- * TOGGLE "MODALITÀ MODIFICA" — interruttore a levetta in stile
- * Duolingo, accanto al tasto RESET.
- * checked=true  → modalità MODIFICA: compare il tasto ➕ "Aggiungi";
- * checked=false → modalità VISUALIZZAZIONE: compare il pulsante REGALO (viola).
+ * TOGGLE "MODALITÀ MODIFICA" — interruttore a levetta d'argilla,
+ * accanto al tasto RESET.
+ * checked=true  → modalità MODIFICA: compare il bottone "Aggiungi";
+ * checked=false → modalità VISUALIZZAZIONE: compare il bottone "Ricompensa!".
  *
  * onChange(next): il genitore aggiorna lo stato.
  */
@@ -13,7 +13,9 @@ export default function ShowToggle({ checked, onChange }) {
       role="switch"
       aria-checked={checked}
       aria-label="Modalità modifica"
-      title={checked ? "Modalità modifica: attiva (➕ Aggiungi visibile)" : "Modalità visualizzazione (🎁 Regalo visibile)"}
+      title={checked
+        ? "Modalità modifica: attiva (bottone Aggiungi visibile)"
+        : "Modalità visualizzazione (bottone Ricompensa visibile)"}
       className={"toggle" + (checked ? " on" : "")}
       onClick={() => onChange(!checked)}
     >

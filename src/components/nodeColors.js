@@ -13,18 +13,18 @@
    meccanismo "premi 3D" dello stylesheet continua a funzionare.
    ============================================================ */
 
-// palette del tipo teoria: dal blu di partenza al verde di arrivo
+// palette TACTILE del tipo teoria: dal cielo di partenza al teal di arrivo
 const TEORIA = [
-  { c: "#1cb0f6", d: "#1899d6" }, // blu  (inizio)
-  { c: "#58cc02", d: "#46a302" }, // verde (finito)
+  { c: "#87ceeb", d: "#57aecb" }, // cielo (inizio)
+  { c: "#4ecdc4", d: "#2fa89f" }, // teal   (finito)
 ];
 
-// palette del tipo esercizio: rosso → arancio → giallo → verde
+// palette TACTILE del tipo esercizio: corallo → peach → sunshine → teal
 const ESERCIZIO = [
-  { c: "#ff4b4b", d: "#d63636" }, // rosso
-  { c: "#ff9600", d: "#cc7800" }, // arancio
-  { c: "#ffc800", d: "#cc9f00" }, // giallo
-  { c: "#58cc02", d: "#46a302" }, // verde (finito)
+  { c: "#ff6b6b", d: "#e04f4f" }, // corallo
+  { c: "#ff9d8a", d: "#e87b66" }, // peach
+  { c: "#ffe66d", d: "#f5c518" }, // sunshine
+  { c: "#4ecdc4", d: "#2fa89f" }, // teal (finito)
 ];
 
 // step di partenza per tipo (i nodi senza "steps" usano questi)

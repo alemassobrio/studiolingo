@@ -1,0 +1,166 @@
+/* ============================================================
+   CourseDropdown — trigger "Scegli Corso" + overlay tab
+   Stile Neumorphism coerente con il design system dell'app
+   (gradiente estruso 225deg, ombre direzionali, inset al press).
+   I token globali hanno fallback per mantenere il componente
+   riutilizzabile anche fuori dal temaStudiOLINGO.
+   ============================================================ */
+
+.wrap {
+  position: relative;      /* ancora per l'overlay assoluto */
+  display: block;          /* il trigger resta a sinistra, la card occupa tutta la larghezza */
+}
+
+
+
+/* ---------- Trigger (bottone estruso come gli altri) ---------- */
+.trigger {
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+  padding: 12px 18px;   /* altezza allineata a RESET (13.5px) + toggle (27px) */
+  border: 0;
+  cursor: pointer;
+  font: inherit;
+  font-weight: 600;
+  color: var(--neu-heading, #3F3F46);
+  border-radius: var(--neu-btn-radius, 40px);
+  background: var(--neu-btn-grad, linear-gradient(225deg, #f0f0f0, #cacaca));
+  box-shadow: var(--neu-btn-shadow, -8px 8px 14px #676767, 8px -8px 14px #ffffff);
+  transition: box-shadow 150ms ease;
+}
+.trigger:active:not(:disabled) {
+  box-shadow: var(--neu-btn-pressed, inset -8px 8px 14px #676767, inset 8px -8px 14px #ffffff);
+}
+.trigger:disabled {
+  cursor: not-allowed;
+  color: #A1A1AA;
+  box-shadow: inset -2px 2px 5px rgba(110, 110, 110, 0.5),
+              inset 2px -2px 5px #ffffff;
+}
+.trigger:focus-visible {
+  outline: 3px solid var(--neu-accent, #7B68EE);
+  outline-offset: 4px;
+}
+
+/* ---------- Chevron: ruota di 180deg all'apertura ---------- */
+.chevron {
+  flex: none;
+  transition: transform 250ms ease-in-out;
+}
+.chevronOpen {
+  transform: rotate(180deg);
+}
+
+/* ---------- Card ORIZZONTALE: fluttua sopra il contenuto ----------
+   Una sola riga di pill, larga quanto lo schermo: position absolute,
+   non influenza il flusso del documento. Apertura/chiusura animata
+   (opacity + translateY) in 250ms ease-in-out; visibility per toglierlo
+   dalla hit-testing e dall'albero accessibile quando chiuso. Se le pill
+   superano la larghezza, la riga scorre in orizzontale (scrollbar
+   nascosta). */
+.menu {
+  /* card orizzontale a tutta larghezza dello schermo: position fixed
+     (il wrap è largo quanto lo spazio libero, ma la card deve coprire
+     anche la zona dei path-tools) — allineata sotto il trigger con
+     left/right = --edge-gap rispetto al viewport. Il menu resta nel
+     DOM dentro il wrap: il click-outside (contains) continua a
+     funzionare. */
+  position: fixed;
+  top: 112px;                  /* sotto la riga del trigger (barra top:64 + trigger ~46) */
+  left: var(--edge-gap, 14px);
+  right: var(--edge-gap, 14px);
+  z-index: 40;                   /* sopra il contenuto scorrevole */
+  display: flex;
+  flex-direction: row;           /* riga unica: card bassa e larga */
+  flex-wrap: nowrap;
+  align-items: center;
+  gap: 10px;
+  padding: 12px;
+  overflow-x: auto;
+  scrollbar-width: none;
+  border-radius: 20px;
+  background: var(--neu-base, #E0E0E0);
+  box-shadow: -10px 10px 24px rgba(103, 103, 103, 0.55),
+              10px -10px 24px #ffffff;
+  /* ombreggiatura interna ai lati: le pill che escono dal bordo fanno
+     "sfuma" dolcemente invece di sembrare tagliate a metà quando si
+     scorre la riga */
+  --fade-edge: 30px;
+  -webkit-mask-image: linear-gradient(to right, transparent, #000 var(--fade-edge), #000 calc(100% - var(--fade-edge)), transparent);
+  mask-image: linear-gradient(to right, transparent, #000 var(--fade-edge), #000 calc(100% - var(--fade-edge)), transparent);
+  opacity: 0;
+  transform: translateY(-10px);
+  transform-origin: top center;
+  visibility: hidden;
+  pointer-events: none;
+  transition: opacity 250ms ease-in-out,
+              transform 250ms ease-in-out,
+              visibility 250ms ease-in-out;
+}
+.menu::-webkit-scrollbar { display: none; }
+.menuOpen {
+  opacity: 1;
+  transform: translateY(0);
+  visibility: visible;
+  pointer-events: auto;
+}
+
+/* ---------- Voci del menu (pill neonorfe, come le tab) ---------- */
+.tabItem, .tabAdd {
+  flex: none;                    /* non si comprimono nella riga orizzontale */
+  border: 0;
+  cursor: pointer;
+  padding: 9px 16px;
+  border-radius: 999px;
+  font: inherit;
+  font-size: 12px;
+  font-weight: 600;
+  letter-spacing: 0.6px;
+  text-transform: uppercase;
+  color: var(--neu-text, #52525B);
+  background: var(--neu-btn-grad, linear-gradient(225deg, #f0f0f0, #cacaca));
+  box-shadow: var(--neu-btn-shadow, -8px 8px 14px #676767, 8px -8px 14px #ffffff);
+  transition: box-shadow 150ms ease, color 150ms ease;
+}
+.tabItem:active, .tabAdd:active {
+  box-shadow: var(--neu-btn-pressed, inset -8px 8px 14px #676767, inset 8px -8px 14px #ffffff);
+}
+.tabItem:focus-visible, .tabAdd:focus-visible {
+  outline: 3px solid var(--neu-accent, #7B68EE);
+  outline-offset: 3px;
+}
+/* tab attiva: evidenziazione monocromatica con l'accento */
+.tabActive {
+  color: var(--neu-accent, #7B68EE);
+}
+/* tasto "Nuovo": stessa pill della sezione tab, accento per
+   distinguishing dell'azione di aggiunta */
+.tabAdd {
+  color: var(--neu-accent, #7B68EE);
+}
+
+/* ---------- Stato vuoto ---------- */
+.emptyMsg {
+  font-size: 12px;
+  color: #A1A1AA;
+  padding: 4px 8px;
+}
+
+/* ---------- Movimenti ridotti ---------- */
+@media (prefers-reduced-motion: reduce) {
+  .trigger,
+  .chevron,
+  .menu,
+  .tabItem {
+    transition: none;
+  }
+}
+
+/* ---------- Responsive ---------- */
+@media (max-width: 400px) {
+  .tabItem, .tabAdd {
+    padding: 8px 13px;
+    font-size: 11px;
+  }
+}

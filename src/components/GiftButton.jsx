@@ -1,19 +1,16 @@
-import { IconGift } from "./icons";
-
 /*
  * PULSANTE REGALO — compare in coda al sentiero quando il toggle
  * accanto al RESET nasconde il tasto "Aggiungi nodo".
- * Stesso cerchio del ➕ ma VIOLA, con il simbolo del regalo: usa il
- * meccanismo "premi 3D" condiviso con tutti gli altri tasti
- * (ombra piena sotto + translateY alla pressione).
+ * Stessa pillola jelly del ➕ ma bubblegum: solo la parola, nessun
+ * simbolo. Usa il meccanismo "squish" condiviso con tutti gli altri
+ * tasti (schiacciamento + rimbalzo con molla).
  */
 export default function GiftButton() {
   return (
     <div className="gift-node">
-      <button type="button" className="gift" aria-label="Ricompensa" title="Regali e ricompense (in arrivo)">
-        <IconGift />
+      <button type="button" className="path-cta j-bubble" aria-label="Ricompensa" title="Regali e ricompense (in arrivo)">
+        Ricompensa!
       </button>
-      <span className="label">Ricompensa!</span>
     </div>
   );
 }

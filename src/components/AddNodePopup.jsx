@@ -1,26 +1,28 @@
 import { useEffect, useState } from "react";
-import { IconBook, IconCheck, IconFlag, IconHammer, IconPlus } from "./icons";
 import { DEFAULT_STEPS, stepColor } from "./nodeColors";
 
 /*
  * POPUP "AGGIUNGI" — modale in due fasi:
  *
  * 1) SCELTA DEL TIPO:
- *    • teoria            → 📖 libro blu
- *    • esercizio         → 🔨 martello rosso
- *    • aggiungi capitolo → 🚩 nuovo separatore di capitolo vuoto
+ *    • teoria            → riga argilla con pallino azzurro
+ *    • esercizio         → riga argilla con pallino corallo
+ *    • aggiungi capitolo → riga argilla con pallino bubblegum
  *
  * 2) SCELTA DEL NUMERO DI STEP (solo per teoria/esercizio):
  *    i bottoni − e + decidono in quanti step dividere lo studio.
  *    L'anteprima mostra i pallini che vanno dal colore di partenza
- *    (blu per la teoria, rosso per l'esercizio) al verde: il nodo
+ *    (azzurro per la teoria, corallo per l'esercizio) al verde: il nodo
  *    passerà per tutti i colori intermedi prima di diventare verde.
  *    "Indietro" torna alla scelta del tipo; "Aggiungi" conferma.
+ *
+ * Nessun simbolo sui tasti: le scelte si riconoscono dal pallino
+ * colorato e dal testo, lo stato dal colore.
  *
  * onChoose(kind, steps): scelta confermata
  *                        (kind = "teoria" | "esercizio" | "capitolo")
  * onClose:               chiude senza aggiungere (sfondo, "Annulla" o Esc;
- *                        al fase step, Esc/Indietro prima torna al tipo)
+ *                        alla fase step, Esc/Indietro prima torna al tipo)
  * targetLabel:           se presente, il nodo entra in quel capitolo
  *                        (etichetta "Cap. N · nome" mostrata nel testo)
  */
@@ -29,8 +31,8 @@ const MIN_STEPS = 1;
 const MAX_STEPS = 10;
 
 const KINDS = {
-  teoria: { label: "Teoria", Icon: IconBook },
-  esercizio: { label: "Esercitazione", Icon: IconHammer },
+  teoria: { label: "Teoria" },
+  esercizio: { label: "Esercitazione" },
 };
 
 export default function AddNodePopup({ onChoose, onClose, targetLabel }) {
@@ -92,7 +94,6 @@ export default function AddNodePopup({ onChoose, onClose, targetLabel }) {
         {!kind ? (
           <>
             <div className="popup-head">
-              <span className="popup-badge"><IconPlus /></span>
               <h3>Aggiungi</h3>
             </div>
             <p className="popup-sub">
@@ -100,7 +101,7 @@ export default function AddNodePopup({ onChoose, onClose, targetLabel }) {
             </p>
 
             <button type="button" className="choice teoria" onClick={() => pick("teoria")}>
-              <span className="choice-icon"><IconBook /></span>
+              <span className="candy-dot" aria-hidden="true" />
               <span className="choice-text">
                 <strong>Teoria</strong>
                 <small>Poi scegli in quanti step dividere lo studio</small>
@@ -108,7 +109,7 @@ export default function AddNodePopup({ onChoose, onClose, targetLabel }) {
             </button>
 
             <button type="button" className="choice esercizio" onClick={() => pick("esercizio")}>
-              <span className="choice-icon"><IconHammer /></span>
+              <span className="candy-dot" aria-hidden="true" />
               <span className="choice-text">
                 <strong>Esercitazione</strong>
                 <small>Poi scegli in quanti step dividere lo studio</small>
@@ -116,7 +117,7 @@ export default function AddNodePopup({ onChoose, onClose, targetLabel }) {
             </button>
 
             <button type="button" className="choice capitolo" onClick={() => pick("capitolo")}>
-              <span className="choice-icon"><IconFlag /></span>
+              <span className="candy-dot" aria-hidden="true" />
               <span className="choice-text">
                 <strong>Aggiungi capitolo</strong>
                 <small>Un nuovo capitolo {targetLabel ? "" : "in fondo al percorso"}</small>
@@ -130,7 +131,6 @@ export default function AddNodePopup({ onChoose, onClose, targetLabel }) {
         ) : (
           <>
             <div className="popup-head">
-              <span className={"popup-badge " + kind}><Info.Icon /></span>
               <h3>{Info.label}</h3>
             </div>
             <p className="popup-sub">
@@ -175,7 +175,7 @@ export default function AddNodePopup({ onChoose, onClose, targetLabel }) {
                 Indietro
               </button>
               <button type="button" className="popup-save" onClick={() => onChoose(kind, steps)}>
-                <IconCheck /> Aggiungi
+                Aggiungi
               </button>
             </div>
           </>

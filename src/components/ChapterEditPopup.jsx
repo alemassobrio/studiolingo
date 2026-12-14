@@ -1,5 +1,4 @@
 import { useEffect, useRef, useState } from "react";
-import { IconCheck } from "./icons";
 
 /*
  * POPUP NOME CAPITOLO — modale con campo di testo. Si chiude con Esc,
@@ -46,7 +45,6 @@ export default function ChapterEditPopup({ currentName = "", title = "Rinomina c
         onSubmit={submit}
       >
         <div className="popup-head">
-          <span className="popup-badge"><IconCheck /></span>
           <h3>{title}</h3>
         </div>
         <p className="popup-sub">

@@ -1,10 +1,9 @@
 import { useEffect } from "react";
-import { IconCheck } from "./icons";
 
 /*
  * POPUP "HO COMPLETATO LO STUDIO" — si apre quando premi un nodo
  * del percorso (teoria o esercizio) non ancora completo. Il
- * contatore accanto al bottone avanza di UNO step solo se confermi
+ * contatore dentro al bottone avanza di UNO step solo se confermi
  * con il bottone verde; "Annulla" (o sfondo/Esc) chiude senza
  * toccare i progressi.
  *
@@ -32,7 +31,6 @@ export default function CompleteStudyPopup({ nodeKind = "teoria", progress = 0, 
         onClick={(e) => e.stopPropagation()}
       >
         <div className="popup-head">
-          <span className={"popup-badge " + nodeKind}><IconCheck /></span>
           <h3>{title}</h3>
         </div>
         <p className="popup-sub">

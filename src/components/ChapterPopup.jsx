@@ -1,5 +1,4 @@
 import { useEffect, useState } from "react";
-import { IconBook, IconDown, IconFlag, IconHammer, IconPlus, IconUp } from "./icons";
 import { nodeMax } from "./nodeColors";
 
 /*
@@ -7,9 +6,12 @@ import { nodeMax } from "./nodeColors";
  * capitolo (bloccato o sbloccato: tutte restano cliccabili). Permette di:
  *   • modificare il NOME del capitolo (campo testo + "Salva nome");
  *   • modificare la DISPOSIZIONE DELLE LEZIONI: i bottoni teoria ed
- *     esercizio del capitolo si spostano in su/giù con le frecce ▲▼;
+ *     esercizio del capitolo si spostano in su/giù con i tasti "Su"/"Giù";
  *   • AGGIUNGERE UN NUOVO BOTTONE dentro questo capitolo (si apre il
  *     popup "Aggiungi" con la scelta del tipo e del numero di step).
+ *
+ * Nessun simbolo: le lezioni si riconoscono dal pallino colorato
+ * (azzurro teoria, corallo esercizio).
  *
  * chapter:            { num, name, nodes } del capitolo da gestire
  * onRename(name):     nome confermato (il numero del capitolo resta)
@@ -42,7 +44,6 @@ export default function ChapterPopup({ chapter, onRename, onMove, onAddNode, onC
         onClick={(e) => e.stopPropagation()}
       >
         <div className="popup-head">
-          <span className="popup-badge capitolo"><IconFlag /></span>
           <h3>Capitolo {chapter.num}</h3>
         </div>
         <p className="popup-sub">
@@ -77,10 +78,9 @@ export default function ChapterPopup({ chapter, onRename, onMove, onAddNode, onC
             <ul className="cp-node-list">
               {chapter.nodes.map((node, i) => {
                 const teoria = node.nodeKind === "teoria";
-                const Icon = teoria ? IconBook : IconHammer;
                 return (
                   <li key={node.id} className={"cp-node " + (teoria ? "teoria" : "esercizio")}>
-                    <span className="cp-node-icon"><Icon /></span>
+                    <span className="candy-dot small" aria-hidden="true" />
                     <span className="cp-node-text">
                       <strong>{teoria ? "Teoria" : "Esercitazione"}</strong>
                       <small>{nodeMax(node)} step dal colore di partenza al verde</small>
@@ -93,7 +93,7 @@ export default function ChapterPopup({ chapter, onRename, onMove, onAddNode, onC
                         disabled={i === 0}
                         onClick={() => onMove(i, -1)}
                       >
-                        <IconUp />
+                        Su
                       </button>
                       <button
                         type="button"
@@ -102,7 +102,7 @@ export default function ChapterPopup({ chapter, onRename, onMove, onAddNode, onC
                         disabled={i === chapter.nodes.length - 1}
                         onClick={() => onMove(i, 1)}
                       >
-                        <IconDown />
+                        Giu
                       </button>
                     </span>
                   </li>
@@ -111,8 +111,7 @@ export default function ChapterPopup({ chapter, onRename, onMove, onAddNode, onC
             </ul>
           )}
           <button type="button" className="cp-add" onClick={onAddNode}>
-            <IconPlus />
-            <span>Aggiungi un bottone in questo capitolo</span>
+            Aggiungi un bottone in questo capitolo
           </button>
         </div>
 

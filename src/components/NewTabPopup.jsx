@@ -1,5 +1,4 @@
 import { useState } from "react";
-import { IconPlus } from "./icons";
 
 /*
  * POPUP "NUOVO CORSO" — chiede il nome della nuova tab (corso).
@@ -23,7 +22,6 @@ export function NewTabPopup({ nameTaken = [], onCreate, onClose }) {
         onClick={(e) => e.stopPropagation()}
       >
         <div className="popup-head">
-          <span className="popup-badge"><IconPlus /></span>
           <h3>Nuovo corso</h3>
         </div>
         <p className="popup-sub">
@@ -47,7 +45,7 @@ export function NewTabPopup({ nameTaken = [], onCreate, onClose }) {
           }}
         />
         {clean && nameTaken.includes(clean) && (
-          <p className="step-hint" style={{ color: "var(--red-dark)" }}>
+          <p className="step-hint">
             Esiste già un corso con questo nome.
           </p>
         )}
@@ -64,4 +62,3 @@ export function NewTabPopup({ nameTaken = [], onCreate, onClose }) {
     </div>
   );
 }
-
