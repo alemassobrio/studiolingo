@@ -7,6 +7,11 @@ import { deviceLabel, ORIENTATION_LABELS } from "../deviceProfile";
  *   • SALVA ORA (teal)    → scrive subito il file .json su disco;
  *   • ESPORTA .JSON (sky) → scarica il file dei contenuti;
  *   • IMPORTA .JSON (sun) → sceglie un file e richiama onImport.
+ * Poi il card "File di test":
+ *   • SCARICA ARGOMENTI-TEST.JSON → scarica il file di prova con tutti
+ *     i formati che il parser degli argomenti gestisce (asset statico
+ *     in public/, servito così com'è); si usa nell'import della card
+ *     "Modifica" del corso ("Obiettivi e argomenti" → "Importa .json").
  * E la zona "manutenzione":
  *   • RIPRISTINA SCHEDE TEST (bubble) → riporta il programma di Test al completo;
  *   • ELIMINA TUTTO (danger, diventa "Sei sicuro?" armed sun) → svuota tutto.
@@ -28,6 +33,19 @@ import { deviceLabel, ORIENTATION_LABELS } from "../deviceProfile";
 export default function SettingsSection({ onExport, onImportFile, onSaveNow, onRestoreTest, onClearAll, deviceType, orientation, onVerifyScreen }) {
   // "Elimina tutto" chiede una seconda conferma prima di agire
   const [confirmClear, setConfirmClear] = useState(false);
+
+  // scarica il file di prova del parser (asset statico in public/):
+  // anchor creato al volo + attributo download → stesso nome sul disco.
+  // href RELATIVO: funziona sia in dev sia se la build è servita da
+  // una sottocartella.
+  const downloadTestFile = () => {
+    const a = document.createElement("a");
+    a.href = "argomenti-test.json";
+    a.download = "argomenti-test.json";
+    document.body.appendChild(a);
+    a.click();
+    a.remove();
+  };
   return (
     <section className="settings" aria-label="Impostazioni">
       <div className="settings-card">
@@ -67,6 +85,32 @@ export default function SettingsSection({ onExport, onImportFile, onSaveNow, onR
         <p className="settings-note">
           L'esportazione crea un file <code>.json</code> sul tuo dispositivo;
           l'importazione lo ricarica in app e sostituisce i contenuti attuali.
+        </p>
+      </div>
+
+      {/* Card "File di test": download del file .json di prova per il
+          parser degli argomenti (tutti i formati di marcatore cfu). */}
+      <div className="settings-card">
+        <div className="settings-head">
+          <div>
+            <h2>File di test</h2>
+            <p>
+              Scarica il file di prova con tutti i formati che il parser
+              degli argomenti gestisce (sezioni, cfu con e senza numero).
+            </p>
+          </div>
+        </div>
+
+        <div className="settings-actions">
+          <button type="button" className="settings-btn j-sky" onClick={downloadTestFile}>
+            Scarica argomenti-test.json
+          </button>
+        </div>
+
+        <p className="settings-note">
+          Si usa per provare l'import degli obiettivi: in Management apri
+          il corso con "Modifica" → "Obiettivi e argomenti" → "Importa
+          .json". Non è il file di esportazione dell'app.
         </p>
       </div>
 

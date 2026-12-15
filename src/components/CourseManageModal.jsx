@@ -1,18 +1,35 @@
 import { useMemo, useRef, useState } from "react";
 import Modal from "./Modal";
-import { nodeMax } from "./nodeColors";
+import { nodeMax, stepColor } from "./nodeColors";
+import TopicChecklist from "./TopicChecklist";
+import {
+  parseObjectivesText,
+  sectionsToChapters,
+  sectionsToStored,
+  nextTopicId,
+  chapterTopics,
+} from "../objectives";
+
+// numero massimo di step per una lezione: UNICO limite dell'app,
+// usato sia dal form "aggiungi lezione" sia dallo stepper −/+
+const MAX_STEPS = 10;
 
 /*
  * GESTIONE CORSO (card modale) — apre il corso come overlay invece che
  * come navigazione full-page. Dentro la card:
  *   • rinomina il corso (input inline, Enter salva, nome unico);
  *   • barra di progresso (x/y step, colorata);
- *   • CRUD completo dei CAPITOLI: aggiungi, rinomina, sposta (Su/Giù),
- *     elimina (conferma a due stadi);
+ *   • CRUD completo dei CAPITOLI: aggiungi, rinomina, riordina
+ *     (trascinando la maniglia ⠿), elimina (conferma a due stadi);
  *   • CRUD completo delle LEZIONI dentro ogni capitolo: aggiungi
- *     (teoria/esercizio + numero di step), modifica la frammentazione
- *     (−/+ step), completa/annulla il completamento, elimina, e
- *     riordina — sia dentro il capitolo sia TRASCINANDO tra capitoli;
+ *     (teoria/esercizio + numero di step con anteprima dei colori),
+ *     modifica la frammentazione
+ *     (−/+ step a destra della card), completa/annulla il completamento,
+ *     elimina, e riordina TRASCINANDO la maniglia ⠿;
+ *   • PANNELLO OBIETTIVI: importa il file .json degli obiettivi del
+ *     corso (una sezione per blocco "(Ncfu)") e gestisci a mano gli
+ *     ARGOMENTI del questionario di autovalutazione di ogni capitolo
+ *     (aggiungi/elimina/cambia stato);
  *   • CTA "Vai al percorso" (chiude la modale e naviga alla Home);
  *   • "Elimina corso" con conferma a due stadi.
  *
@@ -26,6 +43,9 @@ import { nodeMax } from "./nodeColors";
  *   courseName:   stringa — nome del corso gestito
  *   chapters:     array di capitoli { id, num, name, nodes[] }
  *   levels:       { idNodo: stepFat }
+ *   objSections:  sezioni obiettivi "senza capitoli" del corso
+ *                 [{ id, name, cfu, topics[] }] (import senza capitoli)
+ *   onSaveSections(updater)  updater(prevSections) => newSections
  *   takenNames:   tutti i nomi corso esistenti (per validazione rinomina)
  *   onRenameCourse(oldName, newName)
  *   onSetChapters(updater)      updater(prevChapters) => newChapters
@@ -41,6 +61,11 @@ import { nodeMax } from "./nodeColors";
 let idSeed = Date.now();
 const nextChapterId = () => "cap-new-" + ++idSeed;
 const nextNodeId = () => "new-" + ++idSeed;
+
+/* ---------- import .json degli obiettivi ----------
+   Legge il file scelto, lo passa al parser tollerante di
+   objectives.js e mostra l'anteprima: l'import si applica solo
+   dopo la scelta dell'utente (sostituisci o accoda). */
 
 const chapterProgress = (chapter, levels) => {
   let done = 0;
@@ -72,6 +97,8 @@ export default function CourseManageModal({
   courseName,
   chapters,
   levels,
+  objSections = [],
+  onSaveSections,
   takenNames,
   onRenameCourse,
   onSetChapters,
@@ -99,6 +126,101 @@ export default function CourseManageModal({
   const movedRef = useRef(false); // true dopo un trascinamento (blocca il click)
   const pointerStart = useRef(null); // { x, y, chapterId, index } prima della soglia
   const renameInputRef = useRef(null);
+
+  // --- obiettivi / argomenti del questionario ---------------------------
+  const objFileRef = useRef(null); // input .json nascosto per l'import
+  const [objPreview, setObjPreview] = useState(null); // { fileName, sections } attesi di conferma
+  const [addingTopicTo, setAddingTopicTo] = useState(null); // chapterId col form "nuovo argomento" aperto
+  const [topicDraft, setTopicDraft] = useState("");
+
+  // --- import .json degli obiettivi ------------------------------------
+  const onObjFileChosen = (e) => {
+    const file = e.target.files && e.target.files[0];
+    e.target.value = ""; // lo stesso file resta selezionabile due volte
+    if (!file) return;
+    const reader = new FileReader();
+    reader.onload = () => {
+      try {
+        const { sections } = parseObjectivesText(String(reader.result));
+        setObjPreview({ fileName: file.name, sections });
+      } catch (err) {
+        onToast("File non valido", err && err.message ? err.message : "Controlla il contenuto del .json.");
+      }
+    };
+    reader.onerror = () => onToast("Lettura non riuscita", "Il file non può essere letto.");
+    reader.readAsText(file);
+  };
+
+  // Applica l'import. Tre scelte dell'utente:
+  //   "replace"    → i capitoli del file SOSTITUISCONO quelli esistenti
+  //   "append"     → li ACCODA in coda al programma
+  //   "questionnaire" → NESSUN capitolo creato: le sezioni vivono solo
+  //                    nel questionario (campo objectives del corso)
+  const applyObjImport = (mode) => {
+    if (!objPreview) return;
+    if (mode === "questionnaire") {
+      const stored = sectionsToStored(objPreview.sections);
+      const total = stored.reduce((s, x) => s + x.topics.length, 0);
+      onSaveSections(() => stored);
+      setObjPreview(null);
+      onToast(
+        "Obiettivi importati",
+        total + (total === 1 ? " argomento" : " argomenti") + " nel questionario di \"" + courseName +
+          "\" — nessun capitolo creato."
+      );
+      return;
+    }
+    const start = mode === "append" ? chapters.length + 1 : 1;
+    const created = sectionsToChapters(objPreview.sections, start);
+    const totalTopics = created.reduce((s, c) => s + c.topics.length, 0);
+    onSetChapters(() => created);
+    setObjPreview(null);
+    onToast(
+      "Obiettivi importati",
+      created.length + (created.length === 1 ? " sezione" : " sezioni") + " e " + totalTopics +
+        (totalTopics === 1 ? " argomento" : " argomenti") + " per \"" + courseName + "\"."
+    );
+  };
+
+  // --- argomenti (questionario) per capitolo ----------------------------
+  const setTopicStatusFor = (chapterId, topicId, status) =>
+    onSetChapters((prev) =>
+      prev.map((c) =>
+        c.id === chapterId && Array.isArray(c.topics)
+          ? { ...c, topics: c.topics.map((t) => (t.id === topicId ? { ...t, status } : t)) }
+          : c
+      )
+    );
+
+  const removeTopic = (chapterId, topicId) =>
+    onSetChapters((prev) =>
+      prev.map((c) =>
+        c.id === chapterId && Array.isArray(c.topics)
+          ? { ...c, topics: c.topics.filter((t) => t.id !== topicId) }
+          : c
+      )
+    );
+
+  const addTopic = (chapterId) => {
+    const text = topicDraft.trim();
+    if (!text) return;
+    onSetChapters((prev) =>
+      prev.map((c) =>
+        c.id === chapterId
+          ? { ...c, topics: [...(Array.isArray(c.topics) ? c.topics : []), { id: nextTopicId(), text, status: "todo" }] }
+          : c
+      )
+    );
+    setTopicDraft("");
+  };
+
+  // --- trascinamento CAPITOLI (sostituisce le vecchie frecce ▲/▼) ---
+  const [chDragging, setChDragging] = useState(null); // { index, x, y }
+  const [chDropHint, setChDropHint] = useState(null); // indice di destinazione
+  const chDragRef = useRef(null);
+  const chDropHintRef = useRef(null);
+  const chMovedRef = useRef(false);
+  const chPointerStart = useRef(null);
 
   // trova la riga lezione / zona capitolo sotto un punto dello schermo
   const hitTarget = (x, y) => {
@@ -150,7 +272,9 @@ export default function CourseManageModal({
   };
 
   // ---- rilascio: scioglie il drop (o annulla se non c'era hint) ----
-  const onGripPointerUp = (e) => {
+  // con la capture dell'evento arriva al sorgente: la posizione di drop è
+  // quella dell'ultimo pointermove (dropHintRef), non più una hit-test
+  const onGripPointerUp = () => {
     pointerStart.current = null;
     if (!dragRef.current) return; // era solo un click sulla maniglia
     const d = dragRef.current;
@@ -194,14 +318,68 @@ export default function CourseManageModal({
     onToast("Capitolo rinominato", "Ora si chiama: " + clean);
   };
 
-  const moveChapter = (index, dir) => {
-    const j = index + dir;
-    if (j < 0 || j >= chapters.length) return;
+  // sposta un capitolo in una posizione (drop del trascinamento).
+  // "to" è l'indice PRIMA della rimozione; dopo il removing l'inserimento
+  // va compensato di -1 quando si scende nella lista (to > from).
+  const moveChapterTo = (from, to) => {
+    if (from < 0 || from >= chapters.length) return;
+    const insertAt = to > from ? to - 1 : to;
+    if (insertAt === from || insertAt < 0 || insertAt > chapters.length) return;
     mapChapters((prev) => {
       const next = [...prev];
-      [next[index], next[j]] = [next[j], next[index]];
+      const [moved] = next.splice(from, 1);
+      next.splice(insertAt, 0, moved);
       return renumber(next);
     });
+  };
+
+  // ---- trascinamento capitolo dalla maniglia ⠿ ----
+  const onChGripPointerDown = (e, index) => {
+    if (e.button !== undefined && e.button !== 0) return;
+    chPointerStart.current = { x: e.clientX, y: e.clientY, index };
+    e.currentTarget.setPointerCapture(e.pointerId);
+    chMovedRef.current = false;
+  };
+
+  const onChGripPointerMove = (e) => {
+    const start = chPointerStart.current;
+    if (!start) return;
+    if (!chDragRef.current) {
+      if (Math.hypot(e.clientX - start.x, e.clientY - start.y) < 7) return;
+      chDragRef.current = { index: start.index, x: e.clientX, y: e.clientY };
+      chMovedRef.current = true;
+      setChDragging(chDragRef.current);
+      document.body.style.userSelect = "none";
+    }
+    chDragRef.current = { ...chDragRef.current, x: e.clientX, y: e.clientY };
+    setChDragging(chDragRef.current);
+    const chap = document.elementFromPoint(e.clientX, e.clientY)?.closest(".cm-chapter");
+    if (chap && chap.parentElement) {
+      const idx = [...chap.parentElement.children].indexOf(chap);
+      if (idx === -1) return;
+      // se si trascina verso il BASSO il capitolo va inserito "dopo" la
+      // riga bersaglio, quindi l'indice di destinazione è idx + 1
+      const target = start.index < idx ? idx + 1 : idx;
+      chDropHintRef.current = target;
+      setChDropHint(target);
+    }
+  };
+
+  // NB: con il puntatore catturato l'evento arriva al sorgente, quindi la
+  // posizione finale va ripresa dall'ultimo pointermove (dropHintRef)
+  const onChGripPointerUp = () => {
+    chPointerStart.current = null;
+    if (!chDragRef.current) return; // era solo un click sulla maniglia
+    const from = chDragRef.current.index;
+    const to = chDropHintRef.current;
+    chDragRef.current = null;
+    chDropHintRef.current = null;
+    document.body.style.userSelect = "";
+    setChDragging(null);
+    setChDropHint(null);
+    // to può valere chapters.length (drop "sotto l'ultimo"): moveChapterTo
+    // gestisce la compensazione, qui non va troncato
+    if (to != null) moveChapterTo(from, to);
   };
 
   const deleteChapter = (id) => {
@@ -235,7 +413,7 @@ export default function CourseManageModal({
               ...c,
               nodes: c.nodes.map((n) =>
                 n.id === nodeId
-                  ? { ...n, steps: Math.max(1, Math.min(9, nodeMax(n) + delta)) }
+                  ? { ...n, steps: Math.max(1, Math.min(MAX_STEPS, nodeMax(n) + delta)) }
                   : n
               ),
             }
@@ -260,19 +438,6 @@ export default function CourseManageModal({
     onToast("Lezione eliminata", "Puoi aggiungerne una nuova in qualsiasi momento.");
   };
 
-  const moveNode = (chapterId, index, dir) => {
-    mapChapters((prev) =>
-      prev.map((c) => {
-        if (c.id !== chapterId) return c;
-        const j = index + dir;
-        if (j < 0 || j >= c.nodes.length) return c;
-        const nodes = [...c.nodes];
-        [nodes[index], nodes[j]] = [nodes[j], nodes[index]];
-        return { ...c, nodes };
-      })
-    );
-  };
-
   /* Sposta una lezione (anche da un capitolo all'altro).
      from = { chapterId, index }; toChapterId / toIndex = destinazione. */
   const relocateNode = (from, toChapterId, toIndex) => {
@@ -287,7 +452,12 @@ export default function CourseManageModal({
       return without.map((c) => {
         if (c.id !== toChapterId) return c;
         const nodes = [...c.nodes];
-        const at = Math.max(0, Math.min(toIndex > from.index && from.chapterId === toChapterId ? toIndex - 1 : toIndex, nodes.length));
+        // toIndex è la posizione NELLA LISTA ORIGINARIA (con la lezione
+        // trascinata dentro): inserendo lì, nella lista già privata della
+        // lezione, le lezioni in mezzo si alzano di 1 da sole — la lezione
+        // "prende il posto" di quella bersaglio. Nessun -1: era quello
+        // che rotolava l'ordine nei drop verso il basso.
+        const at = Math.max(0, Math.min(toIndex, nodes.length));
         nodes.splice(at, 0, node);
         return { ...c, nodes };
       });
@@ -315,8 +485,7 @@ export default function CourseManageModal({
   return (
     <Modal
       wide
-      title={"Gestisci corso · " + courseName}
-      subtitle="Rinomina, riordina e completa le lezioni senza lasciare la pagina."
+      title={"Gestisci corso"}
       onClose={onClose}
     >
       {/* "fantasma" che segue il dito/mouse durante il trascinamento */}
@@ -325,15 +494,18 @@ export default function CourseManageModal({
           ⠿ lezione
         </div>
       )}
+      {chDragging && (
+        <div className="cm-drag-ghost" aria-hidden="true" style={{ left: chDragging.x, top: chDragging.y }}>
+          ⠿ capitolo
+        </div>
+      )}
 
       {/* progresso del corso */}
       <div className="cm-progress" aria-label={"Completamento: " + totals.pct + "%"}>
         <div className="cm-progress-track">
           <div className="cm-progress-fill" style={{ width: totals.pct + "%" }} />
         </div>
-        <span className="cm-progress-text">
-          {totals.done}/{totals.total} step · {totals.pct}%
-        </span>
+        <span className="cm-progress-text">{totals.pct}%</span>
       </div>
 
       {/* riga nome corso + azioni principali */}
@@ -383,23 +555,47 @@ export default function CourseManageModal({
           </li>
         )}
         {chapters.map((chapter, ci) => {
-          const prog = chapterProgress(chapter, levels);
           const isOpen = !!expanded[chapter.id];
           const isRenaming = chapterRenaming?.id === chapter.id;
           return (
-            <li key={chapter.id} className="cm-chapter" data-chapter-id={chapter.id}>
+            <li
+              key={chapter.id}
+              className={
+                "cm-chapter" +
+                (chDragging?.index === ci ? " dragging" : "") +
+                (chDragging && chDropHint === ci ? " hint" : "")
+              }
+              data-chapter-id={chapter.id}
+            >
               {/* riga intestazione capitolo */}
               <div className="cm-chapter-row">
+                {/* maniglia ⠿: trascina per riordinare il capitolo */}
+                <span
+                  className="cm-grip"
+                  role="button"
+                  tabIndex={0}
+                  aria-label={"Trascina per riordinare il capitolo " + chapter.num}
+                  title="Trascina per riordinare (mouse o dito)"
+                  onPointerDown={(e) => onChGripPointerDown(e, ci)}
+                  onPointerMove={onChGripPointerMove}
+                  onPointerUp={onChGripPointerUp}
+                  onPointerCancel={onChGripPointerUp}
+                  onClick={(e) => {
+                    if (chMovedRef.current) { e.stopPropagation(); chMovedRef.current = false; }
+                  }}
+                >
+                  ⠿
+                </span>
+                {/* chip numerale = pulsante espandi/comprimi */}
                 <button
                   type="button"
-                  className="cm-chevron"
+                  className="cm-chip"
                   aria-expanded={isOpen}
                   aria-label={(isOpen ? "Comprimi " : "Espandi ") + "Capitolo " + chapter.num}
                   onClick={() => setExpanded((p) => ({ ...p, [chapter.id]: !isOpen }))}
                 >
-                  {isOpen ? "▾" : "▸"}
+                  {isOpen ? "▾" : chapter.num}
                 </button>
-                <span className="cm-chip" aria-hidden="true">{chapter.num}</span>
                 {isRenaming ? (
                   <input
                     data-autofocus
@@ -424,15 +620,10 @@ export default function CourseManageModal({
                     {chapter.name} <span aria-hidden="true">✏️</span>
                   </button>
                 )}
-                <span className={"cm-badge" + (prog.total > 0 && prog.done === prog.total ? " done" : "")}>
-                  {prog.done}/{prog.total}
-                </span>
                 <span className="cm-row-actions">
-                  <button type="button" className="cm-btn mini" title="Capitolo su" aria-label="Sposta capitolo in alto" disabled={ci === 0} onClick={() => moveChapter(ci, -1)}>▲</button>
-                  <button type="button" className="cm-btn mini" title="Capitolo giù" aria-label="Sposta capitolo in basso" disabled={ci === chapters.length - 1} onClick={() => moveChapter(ci, 1)}>▼</button>
                   {confirming?.type === "chapter" && confirming.id === chapter.id ? (
                     <ConfirmBar
-                      message={"Eliminare \"" + chapter.name + "\" e le sue lezioni?"}
+                      message={"Eliminare \"" + chapter.name + "\", le sue lezioni e i suoi argomenti?"}
                       onYes={() => deleteChapter(chapter.id)}
                       onNo={() => setConfirming(null)}
                     />
@@ -479,7 +670,7 @@ export default function CourseManageModal({
                               className="cm-grip"
                               role="button"
                               tabIndex={0}
-                              aria-label={(done ? "Annulla completamento di " : "Trascina per riordinare: ") + (teoria ? "teoria" : "esercizio") + " " + (cur + 1) + " di " + chapter.nodes.length}
+                              aria-label={"Trascina per riordinare: " + (teoria ? "teoria" : "esercizio")}
                               title="Trascina per riordinare (mouse o dito)"
                               onPointerDown={(e) => onGripPointerDown(e, chapter.id, ni)}
                               onPointerMove={onGripPointerMove}
@@ -505,28 +696,23 @@ export default function CourseManageModal({
                             </button>
                             <span className="cm-lesson-text">
                               <strong>{teoria ? "Teoria" : "Esercizio"}</strong>
-                              <small>
-                                {cur}/{max} step
-                                <span className="cm-steps" aria-label="Frammentazione della lezione">
-                                  <button type="button" className="cm-btn mini" aria-label="Riduci step" onClick={() => setNodeSteps(chapter.id, node.id, -1)}>−</button>
-                                  <span aria-hidden="true">{max}</span>
-                                  <button type="button" className="cm-btn mini" aria-label="Aumenta step" onClick={() => setNodeSteps(chapter.id, node.id, 1)}>+</button>
-                                </span>
-                              </small>
+                              <span className="sr-only">{max} step{done ? ", completata" : ""}</span>
                             </span>
-                            <span className="cm-row-actions">
-                              <button type="button" className="cm-btn mini" title="Sposta in alto" aria-label="Sposta lezione in alto" disabled={ni === 0} onClick={() => moveNode(chapter.id, ni, -1)}>▲</button>
-                              <button type="button" className="cm-btn mini" title="Sposta in basso" aria-label="Sposta lezione in basso" disabled={ni === chapter.nodes.length - 1} onClick={() => moveNode(chapter.id, ni, 1)}>▼</button>
-                              {confirming?.type === "node" && confirming.id === node.id ? (
-                                <ConfirmBar
-                                  message="Eliminare questa lezione?"
-                                  onYes={() => deleteNode(chapter.id, node.id)}
-                                  onNo={() => setConfirming(null)}
-                                />
-                              ) : (
-                                <button type="button" className="cm-btn mini danger" title="Elimina lezione" onClick={() => setConfirming({ type: "node", id: node.id })}>🗑</button>
-                              )}
+                            {/* stepper frammentazione: a DESTRA della card, comodi da dito */}
+                            <span className="cm-stepper" aria-label="Frammentazione della lezione">
+                              <button type="button" className="cm-step-btn" aria-label="Riduci step" disabled={max <= 1} onClick={() => setNodeSteps(chapter.id, node.id, -1)}>−</button>
+                              <b aria-hidden="true">{max}</b>
+                              <button type="button" className="cm-step-btn" aria-label="Aumenta step" disabled={max >= MAX_STEPS} onClick={() => setNodeSteps(chapter.id, node.id, 1)}>+</button>
                             </span>
+                            {confirming?.type === "node" && confirming.id === node.id ? (
+                              <ConfirmBar
+                                message="Eliminare questa lezione?"
+                                onYes={() => deleteNode(chapter.id, node.id)}
+                                onNo={() => setConfirming(null)}
+                              />
+                            ) : (
+                              <button type="button" className="cm-btn mini danger cm-del" title="Elimina lezione" aria-label="Elimina lezione" onClick={() => setConfirming({ type: "node", id: node.id })}>🗑</button>
+                            )}
                           </li>
                         );
                       })}
@@ -544,8 +730,16 @@ export default function CourseManageModal({
                         Step:
                         <button type="button" className="cm-btn mini" aria-label="Riduci step" onClick={() => setNewSteps((s) => Math.max(1, s - 1))}>−</button>
                         <span aria-hidden="true">{newSteps}</span>
-                        <button type="button" className="cm-btn mini" aria-label="Aumenta step" onClick={() => setNewSteps((s) => Math.min(9, s + 1))}>+</button>
+                        <button type="button" className="cm-btn mini" aria-label="Aumenta step" onClick={() => setNewSteps((s) => Math.min(MAX_STEPS, s + 1))}>+</button>
                       </span>
+                      {/* anteprima colori: dal colore di partenza al verde,
+                          un pallino per step (colore in --dot-c/--dot-d) */}
+                      <div className="step-preview" aria-hidden="true">
+                        {Array.from({ length: newSteps + 1 }, (_, p) => {
+                          const col = stepColor(newKind, p, newSteps);
+                          return <span key={p} className="step-dot" style={{ "--dot-c": col.c, "--dot-d": col.d }} />;
+                        })}
+                      </div>
                       <button type="button" className="cm-btn primary" onClick={() => addNode(chapter.id)}>Aggiungi</button>
                       <button type="button" className="cm-btn" onClick={() => setAddingTo(null)}>Annulla</button>
                     </div>
@@ -564,6 +758,181 @@ export default function CourseManageModal({
       <button type="button" className="cm-btn add" onClick={addChapter}>
         ＋ Aggiungi capitolo
       </button>
+
+      {/* ---------- OBIETTIVI E ARGOMENTI ----------
+          Import del .json del corso (una sezione per blocco "(Ncfu)")
+          e gestione manuale degli argomenti del questionario di
+          autovalutazione: sono consultabili anche cliccando il
+          capitolo nella Home. */}
+      <div className="cm-objectives">
+        <div className="cm-objectives-head">
+          <strong>Obiettivi e argomenti</strong>
+          <button
+            type="button"
+            className="cm-btn primary"
+            title="Importa il file .json degli obiettivi del corso"
+            onClick={() => objFileRef.current && objFileRef.current.click()}
+          >
+            📄 Importa .json
+          </button>
+          <input
+            ref={objFileRef}
+            type="file"
+            accept=".json,application/json,.txt,text/plain"
+            className="sr-only"
+            tabIndex={-1}
+            aria-label={"File .json degli obiettivi del corso " + courseName}
+            onChange={onObjFileChosen}
+          />
+        </div>
+        <p className="cm-hint">
+          Il file genera un capitolo per ogni blocco "(Ncfu)": i suoi argomenti
+          diventano il questionario di autovalutazione (consultabile anche
+          cliccando il capitolo nella Home). In alternativa aggiungi gli
+          argomenti a mano, capitolo per capitolo, qui sotto.
+        </p>
+
+        {/* anteprima dell'import: che cosa contiene il file e come
+            applicarlo — L'UTENTE SCEGLIE se creare i capitoli o se
+            gli argomenti vivono solo nel questionario. */}
+        {objPreview && (
+          <div className="cm-import-preview">
+            <p>
+              <strong>{objPreview.fileName}</strong> — {objPreview.sections.length}{" "}
+              {objPreview.sections.length === 1 ? "sezione" : "sezioni"},{" "}
+              {objPreview.sections.reduce((s, x) => s + x.topics.length, 0)} argomenti:
+            </p>
+            <ul>
+              {objPreview.sections.map((s, i) => (
+                <li key={i}>
+                  {s.name}
+                  {s.cfu ? " (" + s.cfu + "cfu)" : ""} · {s.topics.length}{" "}
+                  {s.topics.length === 1 ? "argomento" : "argomenti"}
+                </li>
+              ))}
+            </ul>
+            <div className="cm-import-actions">
+              <button type="button" className="cm-btn primary" onClick={() => applyObjImport("questionnaire")}>
+                Solo nel questionario (senza capitoli)
+              </button>
+              {chapters.length > 0 && (
+                <button type="button" className="cm-btn danger" onClick={() => applyObjImport("replace")}>
+                  Sostituisci i capitoli attuali
+                </button>
+              )}
+              <button
+                type="button"
+                className="cm-btn"
+                onClick={() => applyObjImport(chapters.length > 0 ? "append" : "replace")}
+              >
+                {chapters.length > 0 ? "Aggiungi in coda" : "Crea i capitoli dal file"}
+              </button>
+              <button type="button" className="cm-btn" onClick={() => setObjPreview(null)}>
+                Annulla
+              </button>
+            </div>
+          </div>
+        )}
+
+        {/* sezioni importate "senza capitoli": vivono solo nel
+            questionario; qui si cambiano gli stati o si rimuovono */}
+        {objSections.map((sec) => (
+          <div key={sec.id} className="cm-topic-block">
+            <div className="cm-topic-block-head">
+              <strong>{sec.name}</strong>
+              {sec.cfu ? <small className="cm-topic-cfu">{sec.cfu} cfu</small> : null}
+              <small className="cm-topic-count">
+                {sec.topics.length} {sec.topics.length === 1 ? "argomento" : "argomenti"} · solo questionario
+              </small>
+              <button
+                type="button"
+                className="cm-btn mini danger"
+                title="Rimuovi questa sezione dal questionario"
+                aria-label={"Rimuovi la sezione " + sec.name}
+                onClick={() => onSaveSections((prev) => prev.filter((s) => s.id !== sec.id))}
+              >
+                🗑
+              </button>
+            </div>
+            <TopicChecklist
+              topics={sec.topics}
+              onSetStatus={(topicId, status) =>
+                onSaveSections((prev) =>
+                  prev.map((s) =>
+                    s.id === sec.id
+                      ? { ...s, topics: s.topics.map((t) => (t.id === topicId ? { ...t, status } : t)) }
+                      : s
+                  )
+                )
+              }
+            />
+          </div>
+        ))}
+
+        {/* argomenti per capitolo: aggiungi / elimina / cambia stato */}
+        {chapters.length === 0 ? (
+          <p className="cm-empty small">
+            Crea un capitolo (o importa il .json) per aggiungere qui gli argomenti.
+          </p>
+        ) : (
+          chapters.map((chapter) => {
+            const topics = chapterTopics(chapter);
+            return (
+              <div key={chapter.id} className="cm-topic-block">
+                <div className="cm-topic-block-head">
+                  <span className="cm-topic-num" aria-hidden="true">{chapter.num}</span>
+                  <strong>{chapter.name}</strong>
+                  {chapter.cfu ? <small className="cm-topic-cfu">{chapter.cfu} cfu</small> : null}
+                  <small className="cm-topic-count">
+                    {topics.length === 0
+                      ? "nessun argomento"
+                      : topics.length + (topics.length === 1 ? " argomento" : " argomenti")}
+                  </small>
+                </div>
+                {topics.length > 0 && (
+                  <TopicChecklist
+                    topics={topics}
+                    onSetStatus={(topicId, status) => setTopicStatusFor(chapter.id, topicId, status)}
+                    onRemove={(topicId) => removeTopic(chapter.id, topicId)}
+                  />
+                )}
+                {addingTopicTo === chapter.id ? (
+                  <div className="cm-add-form">
+                    <input
+                      data-autofocus
+                      className="popup-input"
+                      type="text"
+                      value={topicDraft}
+                      maxLength={120}
+                      placeholder="Testo dell'argomento"
+                      aria-label={"Nuovo argomento per il capitolo " + chapter.name}
+                      onChange={(e) => setTopicDraft(e.target.value)}
+                      onKeyDown={(e) => {
+                        if (e.key === "Enter") addTopic(chapter.id);
+                        if (e.key === "Escape") { setAddingTopicTo(null); setTopicDraft(""); }
+                      }}
+                    />
+                    <button type="button" className="cm-btn primary" disabled={!topicDraft.trim()} onClick={() => addTopic(chapter.id)}>
+                      Aggiungi
+                    </button>
+                    <button type="button" className="cm-btn" onClick={() => { setAddingTopicTo(null); setTopicDraft(""); }}>
+                      Annulla
+                    </button>
+                  </div>
+                ) : (
+                  <button
+                    type="button"
+                    className="cm-btn add"
+                    onClick={() => { setAddingTopicTo(chapter.id); setTopicDraft(""); }}
+                  >
+                    ＋ Aggiungi argomento
+                  </button>
+                )}
+              </div>
+            );
+          })
+        )}
+      </div>
 
       {/* zona azioni danger: eliminazione corso con conferma */}
       <div className="cm-danger">

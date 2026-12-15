@@ -3,16 +3,14 @@ import TopBar from "./components/TopBar";
 import CourseDropdown from "./components/CourseDropdown";
 import ChapterLabel from "./components/ChapterLabel";
 import PathNode from "./components/PathNode";
-import AddNodeButton from "./components/AddNodeButton";
-import AddNodePopup from "./components/AddNodePopup";
 import { NewTabPopup } from "./components/NewTabPopup";
 import { ManagementSection } from "./components/ManagementSection";
 import CourseManageModal from "./components/CourseManageModal";
 import ChapterEditPopup from "./components/ChapterEditPopup";
 import ChapterPopup from "./components/ChapterPopup";
+import ProgressSection from "./components/ProgressSection";
 import CompleteStudyPopup from "./components/CompleteStudyPopup";
 import { nodeMax } from "./components/nodeColors";
-import ShowToggle from "./components/ShowToggle";
 import GiftButton from "./components/GiftButton";
 import NewChapterButton from "./components/NewChapterButton";
 import SettingsSection from "./components/SettingsSection";
@@ -35,9 +33,9 @@ import { initZoomGuard } from "./zoomGuard";
    il segnaposto "Dai un nome al capitolo": al tocco apre il popup
    per battezzare e creare il primo capitolo. La tab "Test" invece è
    già piena (programma completo di prova).
-   Il toggle accanto al RESET attiva la MODIFICA: solo lì compare il
-   bottone "Aggiungi"; fuori modifica compare il pulsante "Ricompensa!"
-   (da quando esiste almeno un capitolo).
+   In coda al sentiero compare il pulsante "Ricompensa!" (da quando
+   esiste almeno un capitolo). I nodi si aggiungono dalla gestione del
+   corso: "Modifica" di ogni corso nella sezione Management.
 
    STRUTTURA MODULARE: il sentiero è uno stato React con id stabili.
    Ogni bottone di percorso ha un colore a step PERSONALIZZATO: il
@@ -45,9 +43,9 @@ import { initZoomGuard } from "./zoomGuard";
    (default: teoria 1, esercizio 3). Il colore interpola dal colore
    di partenza (blu teoria / rosso esercizio) al verde in N step:
    i colori sono in nodeColors.js e vivono in variabili CSS inline.
-   Il tasto "Aggiungi" apre un popup: scegli "teoria", "esercizio"
-   oppure "aggiungi capitolo"; il nodo entra in fondo al sentiero (o
-   dentro il capitolo indicato dalla gestione capitolo).
+   Nella card di gestione scegli "teoria" o "esercizio" e il numero
+   di step — con anteprima dei colori dal colore di partenza al verde
+   — e il nodo entra nel capitolo scelto.
 
    POPUP "HO COMPLETATO LO STUDIO": premendo un bottone del percorso
    non si avanza più direttamente — si apre un popup e il contatore
@@ -59,9 +57,18 @@ import { initZoomGuard } from "./zoomGuard";
    (toast) e si sblocca il capitolo successivo.
    ogni capitolo ha un numero e un nome separati (l'etichetta è
    "Cap. N · nome"): toccando l'etichetta — bloccato, corrente o
-   completato, sono tutti bottoni cliccabili — si apre il popup di
-   GESTIONE CAPITOLO: rinominare, riordinare le lezioni (▲▼) e
-   aggiungere nuovi bottoni dentro quel capitolo.
+   completato, sono tutti bottoni cliccabili — si apre il popup del
+   capitolo: rinominare, aggiungere nuovi bottoni e consultare il
+   QUESTIONARIO DI AUTOVALUTAZIONE dei suoi argomenti (checkbox a
+   tre stati: verde capito / giallo da rivedere / blu non affrontato).
+   Il riordino delle lezioni NON è più qui: si fa trascinando le
+   maniglie nella sezione "Gestione corsi".
+
+   OBIETTIVI DI APPRENDIMENTO: ogni capitolo può portare una lista
+   di argomenti (campo "topics"), generata importando il .json del
+   corso (Gestione corso → "Importa .json") o aggiunti a mano.
+   La sezione "Grafici e progressi" disegna una torta verde/gialla/
+   blu per corso a partire dagli stati delle checkbox.
    Il sentiero non è zig-zag ma ONDA SINUSOIDALE: ogni elemento
    (capitolo o nodo) riceve uno spostamento laterale sin(i) via CSS
    --x, come il percorso di Duolingo.
@@ -163,8 +170,8 @@ const maxNumericId = (programs) => {
 
 // Il programma di ogni tab: lista di capitoli (ognuno con nodi
 // teoria/esercizio). Le tab Inglese e Render NASCONO vuote: il
-// contenuto lo crei tu ("Dai un nome al capitolo" + "Aggiungi" in
-// modalità modifica). La tab "Test" invece nasce GIÀ PIENA con un programma
+// contenuto lo crei tu ("Dai un nome al capitolo" + gestione del
+// corso). La tab "Test" invece nasce GIÀ PIENA con un programma
 // completo per provare subito tutte le meccaniche.
 // Gli id dei nodi/capitoli sono stabili: i progressi sono agganciati
 // all'id, non alla posizione, e le tab non si contaminano fra loro.
@@ -228,6 +235,15 @@ export default function App() {
   // (esercizio arriva a 3 → verde, teoria a 1 → verde)
   const [levels, setLevels] = useState(persisted ? persisted.levels : {});
 
+  // OBIETTIVI "senza capitoli": sezioni importate dal .json che
+  // vivono solo nel questionario, agganciate al NOME del corso:
+  // { nomeCorso: [ { id, name, cfu, topics: [{id, text, status}] } ] }
+  const [objectives, setObjectives] = useState(
+    persisted && persisted.objectives && typeof persisted.objectives === "object"
+      ? persisted.objectives
+      : {}
+  );
+
   // Profilo dispositivo (smartphone / tablet-portrait / tablet-landscape /
   // desktop): al boot si legge dai dati persistiti; se assente (primo avvio)
   // si esegue una rilevazione automatica e la si salva nel .json. Il pulsante
@@ -241,8 +257,7 @@ export default function App() {
   // Orientamento live: guida il layout adattivo e la mostra in Impostazioni.
   const [orientation, setOrientation] = useState(getOrientation);
 
-  // popup "Aggiungi nodo" + toast "capitolo completato"
-  const [popupOpen, setPopupOpen] = useState(false);
+  // toast "capitolo completato"
   const [toast, setToast] = useState(null);
 
   // popup "Ho completato lo studio": il nodo in attesa di conferma
@@ -251,19 +266,11 @@ export default function App() {
   // capitolo gestito dal popup di gestione (tocco su un'etichetta)
   const [manageChapterId, setManageChapterId] = useState(null);
 
-  // se impostato, il popup "Aggiungi" mette il bottone DENTRO questo
-  // capitolo (dal popup di gestione); null = in fondo al sentiero
-  const [addTargetChapterId, setAddTargetChapterId] = useState(null);
-
   // popup "nuovo corso" (bottone "Nuovo" accanto alle tab / da Management)
   const [newTabOpen, setNewTabOpen] = useState(false);
 
   // nome del corso aperto nella card modale di gestione (null = chiusa)
   const [manageCourseName, setManageCourseName] = useState(null);
-
-  // toggle accanto al RESET = MODALITÀ MODIFICA: accesa compare il
-  // bottone "Aggiungi"; spenta compare il pulsante "Ricompensa!" (se ci sono capitoli)
-  const [editMode, setEditMode] = useState(true);
 
   // sezione attiva: "home" (sentiero) oppure "impostazioni"
   const [view, setView] = useState("home");
@@ -281,14 +288,15 @@ export default function App() {
   // Si riscrive nel browser a ogni modifica → niente si perde.
   const persistData = useMemo(
     () => ({
-      version: 3,
+      version: 4,
       savedAt: new Date().toISOString(),
       device: deviceState,
       programs,
       levels,
+      objectives,
       activeTab,
     }),
-    [programs, levels, activeTab, deviceState]
+    [programs, levels, objectives, activeTab, deviceState]
   );
   useEffect(() => {
     try {
@@ -452,6 +460,13 @@ export default function App() {
       Object.fromEntries(Object.entries(prev).map(([k, v]) => [k === oldName ? newName : k, v]))
     );
     if (activeTab === oldName) setActiveTab(newName);
+    // gli obiettivi "senza capitoli" seguono il nome del corso
+    setObjectives((prev) => {
+      if (!(oldName in prev)) return prev;
+      const next = { ...prev, [newName]: prev[oldName] };
+      delete next[oldName];
+      return next;
+    });
     // i livelli restano agganciati agli id dei nodi, non cambiano
   };
 
@@ -467,6 +482,12 @@ export default function App() {
     if (goneIds.size > 0) {
       setLevels((prev) => Object.fromEntries(Object.entries(prev).filter(([id]) => !goneIds.has(id))));
     }
+    setObjectives((prev) => {
+      if (!(name in prev)) return prev;
+      const next = { ...prev };
+      delete next[name];
+      return next;
+    });
     if (activeTab === name) {
       setActiveTab(Object.keys(programs).find((k) => k !== name) || DEFAULT_TAB);
     }
@@ -488,6 +509,7 @@ export default function App() {
         if (!validateImport(data)) throw new Error("formato non valido");
         setPrograms(data.programs);
         setLevels(data.levels && typeof data.levels === "object" ? data.levels : {});
+        setObjectives(data.objectives && typeof data.objectives === "object" ? data.objectives : {});
         if (data.activeTab && data.programs[data.activeTab]) setActiveTab(data.activeTab);
         else if (!data.programs[DEFAULT_TAB]) setActiveTab(Object.keys(data.programs)[0]);
         setView("home");
@@ -516,77 +538,38 @@ export default function App() {
     updateProgram((prev) => prev.map((c) => (c.id === chapterId ? { ...c, name } : c)));
   };
 
-  // riordina le lezioni del capitolo: scambia la lezione i-esima con
-  // la vicina (dir = −1 su, +1 giù)
-  const moveNode = (chapterId, index, dir) => {
-    updateProgram((prev) =>
-      prev.map((c) => {
-        if (c.id !== chapterId) return c;
-        const j = index + dir;
-        if (j < 0 || j >= c.nodes.length) return c;
-        const nodes = [...c.nodes];
-        [nodes[index], nodes[j]] = [nodes[j], nodes[index]];
-        return { ...c, nodes };
-      })
-    );
-  };
-
-  // il popup "Aggiungi" ha chiesto cosa aggiungere:
-  //   "teoria" / "esercizio" (+ steps scelti con −/+) → nuovo bottone
-  //     dentro il capitolo di addTargetChapterId (se impostato),
-  //     altrimenti in fondo al sentiero
-  //   "capitolo" → nuovo separatore di capitolo in fondo al sentiero
-  const closeAddPopup = () => {
-    setPopupOpen(false);
-    setAddTargetChapterId(null);
-  };
-  const addNode = (kind, steps = 1) => {
-    if (kind === "capitolo") {
-      const capId = "cap-new-" + nextId.current++;
-      updateProgram((prev) => [
+  // questionario di autovalutazione: cambia lo stato di un argomento
+  // ("todo" blu / "mastered" verde / "review" giallo) in UN GRUPPO del
+  // questionario del corso. I gruppi arrivano da buildQuestionnaireGroups
+  // (objectives.js): source "chapter" → argomento dentro chapter.topics;
+  // source "objectives" → argomento dentro una sezione "senza capitoli".
+  // Il riordino delle lezioni vive solo in Gestione corsi (maniglie ⠿).
+  const setTopicStatus = (group, topicId, status) => {
+    const apply = (topics) => topics.map((t) => (t.id === topicId ? { ...t, status } : t));
+    if (group.source === "objectives") {
+      setObjectives((prev) => ({
         ...prev,
-        { id: capId, num: prev.length + 1, name: "Nuovo capitolo", nodes: [] },
-      ]);
-      closeAddPopup();
+        [activeTab]: (prev[activeTab] || []).map((sec) =>
+          sec.id === group.refId ? { ...sec, topics: apply(sec.topics || []) } : sec
+        ),
+      }));
       return;
     }
-    const id = "new-" + nextId.current++;
-    const target = addTargetChapterId
-      ? chapters.findIndex((c) => c.id === addTargetChapterId)
-      : chapters.length - 1;
-    if (target >= 0) {
-      updateProgram((prev) =>
-        prev.map((c, i) =>
-          i === target
-            ? {
-                ...c,
-                nodes: [
-                  ...c.nodes,
-                  {
-                    id,
-                    nodeKind: kind,
-                    steps, // step dal colore di partenza al verde
-                  },
-                ],
-              }
-            : c
-        )
-      );
-    }
-    closeAddPopup();
+    updateProgram((prev) =>
+      prev.map((c) =>
+        c.id === group.refId && Array.isArray(c.topics) ? { ...c, topics: apply(c.topics) } : c
+      )
+    );
   };
-
-  // capitolo di destinazione del popup "Aggiungi" (per il testo del popup)
-  const addPopupTarget = chapters.find((c) => c.id === addTargetChapterId) || null;
 
   return (
     <div className="app">
       <TopBar xp={XP} streak={STREAK} />
       {/* selector a tendina "Scegli Corso": in overlay (position fisso
           fuori dal flusso) — nessuna riga nel layout: il sentiero scorre
-          sotto di esso. Il trigger si allinea all'altezza di RESET + toggle */}
+          sotto di esso. Il trigger si allinea all'altezza di RESET */}
       {/* overlay fuori dal flusso: trigger "Scegli Corso" a sinistra e
-          gruppo RESET + toggle a destra, entrambi alla stessa altezza */}
+          gruppo RESET a destra, entrambi alla stessa altezza */}
       <div className="overlay-bar">
         {/* MODIFICA 2: il trigger (ora a icona hamburger) viene montato
             SOLO nella schermata Home. Nelle altre viste il pulsante non
@@ -606,19 +589,11 @@ export default function App() {
             <button type="button" className="reset" onClick={resetAll} title="Ripristina i bottoni alla situazione di partenza">
               Reset
             </button>
-            <ShowToggle checked={editMode} onChange={setEditMode} />
           </div>
         )}
       </div>
       {/* notifica + popup; se il file è corrotto al boot lo segnalo */}
       {toast && <Toast title={toast.title} text={toast.text} />}
-      {popupOpen && (
-        <AddNodePopup
-          onChoose={addNode}
-          onClose={closeAddPopup}
-          targetLabel={addPopupTarget ? chapterLabel(addPopupTarget) : null}
-        />
-      )}
       {studyPopup && (
         <CompleteStudyPopup
           nodeKind={studyPopup.node.nodeKind}
@@ -631,13 +606,10 @@ export default function App() {
       {manageChapter && (
         <ChapterPopup
           chapter={manageChapter}
+          chapters={chapters}
+          objSections={objectives[activeTab] || []}
           onRename={(name) => renameChapter(manageChapter.id, name)}
-          onMove={(index, dir) => moveNode(manageChapter.id, index, dir)}
-          onAddNode={() => {
-            setAddTargetChapterId(manageChapter.id);
-            setManageChapterId(null);
-            setPopupOpen(true);
-          }}
+          onSetTopicStatus={setTopicStatus}
           onClose={() => setManageChapterId(null)}
         />
       )}
@@ -661,6 +633,13 @@ export default function App() {
           courseName={manageCourseName}
           chapters={programs[manageCourseName]}
           levels={levels}
+          objSections={objectives[manageCourseName] || []}
+          onSaveSections={(updater) =>
+            setObjectives((prev) => ({
+              ...prev,
+              [manageCourseName]: updater(prev[manageCourseName] || []),
+            }))
+          }
           takenNames={tabs}
           onRenameCourse={renameTab}
           onSetChapters={(updater) =>
@@ -685,14 +664,15 @@ export default function App() {
       )}
 
       <main className="main">
-        {/* RESET + toggle: ora vivono nell'.overlay-bar sopra il sentiero */}
-        {view === "management" ? (
+        {/* RESET: ora vive nell'.overlay-bar sopra il sentiero */}
+        {view === "charts" ? (
+          <ProgressSection programs={programs} objectives={objectives} />
+        ) : view === "management" ? (
           <ManagementSection
             programs={programs}
             levels={levels}
             activeTab={activeTab}
             onAddTab={() => setNewTabOpen(true)}
-            onRenameTab={renameTab}
             onDeleteTab={deleteTab}
             onManageTab={setManageCourseName}
             onOpenTab={(name) => {
@@ -748,14 +728,9 @@ export default function App() {
             );
           })}
           {/* tab vuota → segnaposto "dai un nome al capitolo";
-              in modifica → bottone "Aggiungi"; fuori modifica con almeno
-              un capitolo → pulsante "Ricompensa!" */}
+              con almeno un capitolo → pulsante "Ricompensa!" */}
           {chapters.length === 0 && <NewChapterButton onCreate={() => setNamingNew(true)} />}
-          {editMode ? (
-            <AddNodeButton onAdd={() => setPopupOpen(true)} />
-          ) : chapters.length > 0 ? (
-            <GiftButton />
-          ) : null}
+          {chapters.length > 0 && <GiftButton />}
           </div>
         </div>
         </>
@@ -765,13 +740,19 @@ export default function App() {
       {/* card "Completamento percorso": fascia FISSA tra l'area scorrevole
           e la bottom nav — nessun bottone può apparire nello spazio tra
           i suoi bordi e la nav (l'area scorre solo sopra di essa). */}
-      {view === "home" && <StatusCard progress={progressPct} />}
+      {view === "home" && <StatusCard progress={progressPct} courseName={activeTab} />}
 
       <BottomNav
-        active={view === "settings" ? "Impostazioni" : view === "management" ? "Management Progetti" : "Home"}
+        active={
+          view === "settings" ? "Impostazioni"
+          : view === "management" ? "Management Progetti"
+          : view === "charts" ? "Grafico Progressi"
+          : "Home"
+        }
         onSelect={(label) => {
           if (label === "Impostazioni") setView("settings");
           else if (label === "Management Progetti") setView("management");
+          else if (label === "Grafico Progressi") setView("charts");
           else if (label === "Home") setView("home");
         }}
       />

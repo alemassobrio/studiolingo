@@ -1,26 +1,39 @@
 import { useEffect, useState } from "react";
-import { nodeMax } from "./nodeColors";
+import TopicChecklist, { TopicLegend } from "./TopicChecklist";
+import { buildQuestionnaireGroups } from "../objectives";
 
 /*
- * POPUP GESTIONE CAPITOLO — si apre toccando QUALUNQUE etichetta di
- * capitolo (bloccato o sbloccato: tutte restano cliccabili). Permette di:
+ * POPUP CAPITOLO — si apre toccando QUALUNQUE etichetta di
+ * capitolo nella Home (bloccato o sbloccato: tutte restano cliccabili).
+ * Permette di:
  *   • modificare il NOME del capitolo (campo testo + "Salva nome");
- *   • modificare la DISPOSIZIONE DELLE LEZIONI: i bottoni teoria ed
- *     esercizio del capitolo si spostano in su/giù con i tasti "Su"/"Giù";
- *   • AGGIUNGERE UN NUOVO BOTTONE dentro questo capitolo (si apre il
- *     popup "Aggiungi" con la scelta del tipo e del numero di step).
+ *   • CONSULTARE il questionario di autovalutazione DEL CORSO
+ *     COMPLETO: tutti gli argomenti, anche quelli futuri, divisi in
+ *     sezioni — una per ogni parentesi cfu — così ordinate:
+ *       1. in alto i capitoli FUTURI, con la scritta sotto il
+ *          titolo "Nei prossimi capitoli" (gli argomenti già
+ *          spuntati restano nella loro sezione);
+ *       2. il capitolo aperto;
+ *       3. in fondo i capitoli PRECEDENTI.
+ *   Ogni argomento ha una checkbox a tre stati (verde capito /
+ *   gialla da rivedere / blu non affrontato), spuntabile da qui.
  *
- * Nessun simbolo: le lezioni si riconoscono dal pallino colorato
- * (azzurro teoria, corallo esercizio).
+ * Il RIORDINO delle lezioni e l'AGGIUNTA dei bottoni NON vivono più
+ * qui: si fanno nella sezione "Gestione corsi" (Modifica del corso),
+ * dove la funzione è già disponibile.
  *
- * chapter:            { num, name, nodes } del capitolo da gestire
+ * chapter:            { num, name, ... } del capitolo aperto
+ * chapters:           tutti i capitoli del corso (per le sezioni)
+ * objSections:        sezioni obiettivi "senza capitoli" del corso
  * onRename(name):     nome confermato (il numero del capitolo resta)
- * onMove(index, dir): sposta la lezione i-esima di dir (-1 su / +1 giu)
- * onAddNode():        chiede al genitore di aprire il popup "Aggiungi"
- *                     con questo capitolo come destinazione
+ * onSetTopicStatus(group, topicId, status):
+ *                     cambia lo stato di un argomento del questionario
  * onClose:            chiude il popup (sfondo, "Chiudi" o tasto Esc)
  */
-export default function ChapterPopup({ chapter, onRename, onMove, onAddNode, onClose }) {
+export default function ChapterPopup({ chapter, chapters = [], objSections = [], onRename, onSetTopicStatus, onClose }) {
+  const currentIndex = chapters.findIndex((c) => c.id === chapter.id);
+  const groups = buildQuestionnaireGroups(chapters, objSections, currentIndex);
+  const totalTopics = groups.reduce((s, g) => s + g.topics.length, 0);
   const [name, setName] = useState(chapter.name);
 
   // Esc chiude il popup
@@ -47,7 +60,7 @@ export default function ChapterPopup({ chapter, onRename, onMove, onAddNode, onC
           <h3>Capitolo {chapter.num}</h3>
         </div>
         <p className="popup-sub">
-          Rinomina il capitolo, riordina le sue lezioni o aggiungi nuovi bottoni.
+          Rinomina il capitolo e valuta i suoi argomenti.
         </p>
 
         <label className="cp-label" htmlFor="cp-name">Nome del capitolo</label>
@@ -70,49 +83,39 @@ export default function ChapterPopup({ chapter, onRename, onMove, onAddNode, onC
           Salva nome
         </button>
 
-        <div className="cp-section">
-          <span className="cp-section-title">Lezioni del capitolo</span>
-          {chapter.nodes.length === 0 ? (
-            <p className="cp-empty">Nessuna lezione: aggiungi il primo bottone qui sotto.</p>
+        {/* ---------- QUESTIONARIO DI AUTOVALUTAZIONE ----------
+            TUTTO il corso: una sezione per ogni blocco cfu. I
+            capitoli futuri in alto ("Nei prossimi capitoli"), il
+            corrente in mezzo, i precedenti in fondo. Gli stati si
+            cambiano cliccando le checkbox, anche sugli argomenti
+            dei capitoli futuri. */}
+        <div className="cp-section obj-section">
+          <span className="cp-section-title">
+            Questionario di autovalutazione
+            {totalTopics > 0 ? <small className="cp-cfu"> · {totalTopics} argomenti</small> : null}
+          </span>
+          {totalTopics === 0 ? (
+            <p className="cp-empty">
+              Nessun argomento tracciato per questo corso: importa il file .json
+              degli obiettivi o aggiungili a mano dalla Gestione corso.
+            </p>
           ) : (
-            <ul className="cp-node-list">
-              {chapter.nodes.map((node, i) => {
-                const teoria = node.nodeKind === "teoria";
-                return (
-                  <li key={node.id} className={"cp-node " + (teoria ? "teoria" : "esercizio")}>
-                    <span className="candy-dot small" aria-hidden="true" />
-                    <span className="cp-node-text">
-                      <strong>{teoria ? "Teoria" : "Esercitazione"}</strong>
-                      <small>{nodeMax(node)} step dal colore di partenza al verde</small>
+            <>
+              <TopicLegend />
+              {groups.map((g) => (
+                <div key={g.key} className={"obj-group" + (g.future ? " future" : "")}>
+                  <div className="obj-group-head">
+                    <span className="obj-group-title">
+                      {g.title}
+                      {g.cfu ? <small className="obj-group-cfu"> · {g.cfu} cfu</small> : null}
                     </span>
-                    <span className="cp-move">
-                      <button
-                        type="button"
-                        aria-label="Sposta la lezione in alto"
-                        title="Sposta in alto"
-                        disabled={i === 0}
-                        onClick={() => onMove(i, -1)}
-                      >
-                        Su
-                      </button>
-                      <button
-                        type="button"
-                        aria-label="Sposta la lezione in basso"
-                        title="Sposta in basso"
-                        disabled={i === chapter.nodes.length - 1}
-                        onClick={() => onMove(i, 1)}
-                      >
-                        Giu
-                      </button>
-                    </span>
-                  </li>
-                );
-              })}
-            </ul>
+                    {g.future && <span className="obj-group-note">Nei prossimi capitoli</span>}
+                  </div>
+                  <TopicChecklist topics={g.topics} onSetStatus={(topicId, status) => onSetTopicStatus(g, topicId, status)} />
+                </div>
+              ))}
+            </>
           )}
-          <button type="button" className="cp-add" onClick={onAddNode}>
-            Aggiungi un bottone in questo capitolo
-          </button>
         </div>
 
         <button type="button" className="popup-cancel" onClick={onClose}>

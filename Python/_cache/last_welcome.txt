@@ -1,0 +1,7 @@
+26.5
+
+!B!Python install manager was successfully updated to 26.5.!W!
+
+Configuration and runtime tags have been hardened, which may cause some unusual
+(and likely incorrect) settings to fail.
+Please see !B!https://github.com/python/pymanager/releases/tag/26.5!W! for all changes.

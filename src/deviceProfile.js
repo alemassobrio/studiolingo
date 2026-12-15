@@ -63,11 +63,6 @@ export function deviceLabel(type) {
   return DEVICE_LABELS[type] || "Sconosciuto";
 }
 
-/** Etichetta leggibile di un orientamento. */
-export function orientationLabel(orientation) {
-  return ORIENTATION_LABELS[orientation] || orientation;
-}
-
 /**
  * Orientamento corrente del VIEWPORT, con degradazione elegante:
  *   1. matchMedia("(orientation: landscape)");

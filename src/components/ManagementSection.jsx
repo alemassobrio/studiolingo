@@ -5,14 +5,13 @@ import { nodeMax } from "./nodeColors";
    Pannello della voce omonima della bottom nav: gestisce i CORSI
    (le tab in alto). Per ogni corso mostra:
      • capitoli totali, nodi, step totali e % di completamento;
-     • rinomina ed elimina il corso (pillole di testo, stesse fisiche
-       di squish degli altri tasti);
+     • elimina il corso (pillole di testo, stesse fisiche di squish
+       degli altri tasti); la rinomina vive nella card "Modifica".
      • apre il corso (vai alla tab) e ne mostra i capitoli in elenco
        con l'anteprima dei bottoni (pallino azzurro teoria / corallo
        esercizio, con i loro step) e lo stato (dichiarato in sr-only).
    In fondo: "Aggiungi corso" (jelly coral, solo testo). */
-export function ManagementSection({ programs, levels = {}, activeTab, onAddTab, onRenameTab, onDeleteTab, onManageTab, onOpenTab }) {
-  const [editingTab, setEditingTab] = useState(null); // nome del corso in rinomina
+export function ManagementSection({ programs, levels = {}, activeTab, onAddTab, onDeleteTab, onManageTab, onOpenTab }) {
   const [confirmDelete, setConfirmDelete] = useState(null); // nome in attesa di conferma
   const [openChapterTab, setOpenChapterTab] = useState(activeTab); // accordione espansa
 
@@ -74,48 +73,23 @@ export function ManagementSection({ programs, levels = {}, activeTab, onAddTab, 
             // primo capitolo non completato (una sola volta per corso)
             const firstUnfinished = chapters.findIndex((c) => !isChapterDone(c));
 
-            const renaming = editingTab === name;
             const confirming = confirmDelete === name;
             const open = openChapterTab === name;
 
             return (
               <li key={name} className={"mg-item" + (name === activeTab ? " active" : "") + (open ? " open" : "")}>
                 <div className="mg-row">
-                  {renaming ? (
-                    <input
-                      className="popup-input mg-rename"
-                      type="text"
-                      defaultValue={name}
-                      maxLength={24}
-                      aria-label={"Nome del corso " + name}
-                      autoFocus
-                      onKeyDown={(e) => {
-                        if (e.key === "Enter") {
-                          const v = e.target.value.trim();
-                          if (v && v !== name && !tabNames.includes(v)) onRenameTab(name, v);
-                          setEditingTab(null);
-                        }
-                        if (e.key === "Escape") setEditingTab(null);
-                      }}
-                      onBlur={(e) => {
-                        const v = e.target.value.trim();
-                        if (v && v !== name && !tabNames.includes(v)) onRenameTab(name, v);
-                        setEditingTab(null);
-                      }}
-                    />
-                  ) : (
-                    <button type="button" className="mg-name" onClick={() => setOpenChapterTab(open ? null : name)} aria-expanded={open} title="Mostra i capitoli">
-                      <span className="mg-name-line">
-                        <strong>{name}</strong>
-                        {name === activeTab && <span className="mg-badge-active">attivo</span>}
-                      </span>
-                      <small>
-                        {chapters.length === 0
-                          ? "Corso vuoto — crea il primo capitolo"
-                          : chapters.length + (chapters.length === 1 ? " capitolo" : " capitoli") + " · " + nodeCount + (nodeCount === 1 ? " bottone" : " bottoni")}
-                      </small>
-                    </button>
-                  )}
+                  <button type="button" className="mg-name" onClick={() => setOpenChapterTab(open ? null : name)} aria-expanded={open} title="Mostra i capitoli">
+                    <span className="mg-name-line">
+                      <strong>{name}</strong>
+                      {name === activeTab && <span className="mg-badge-active">attivo</span>}
+                    </span>
+                    <small>
+                      {chapters.length === 0
+                        ? "Corso vuoto — crea il primo capitolo"
+                        : chapters.length + (chapters.length === 1 ? " capitolo" : " capitoli") + " · " + nodeCount + (nodeCount === 1 ? " bottone" : " bottoni")}
+                    </small>
+                  </button>
 
                   <span className={"mg-pct" + (pct === 100 ? " full" : "")}>{pct}%</span>
 
