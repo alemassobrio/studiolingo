@@ -90,7 +90,8 @@
      DOM dentro il wrap: il click-outside (contains) continua a
      funzionare. */
   position: fixed;
-  top: 112px;                  /* sotto la riga del trigger (barra top:64 + trigger ~46) */
+  top: var(--menu-top, 112px);       /* sotto il trigger (barra top:64 + trigger ~46);
+                                        ancorato alla card: App passa --menu-top */
   left: var(--edge-gap, 14px);
   right: var(--edge-gap, 14px);
   z-index: 40;                   /* sopra il contenuto scorrevole */
@@ -139,6 +140,26 @@
   transition: opacity 250ms ease-in-out,
               transform 250ms ease-in-out,
               visibility 250ms ease-in-out;
+}
+/* Ancoraggio alla card "Completamento": il menu si apre DAL BASSO
+   (ancorato sopra la card: il genitore passa bottom via menuStyle),
+   quindi l'animazione di entry sale verso l'alto e il transform
+   origin e' in basso. */
+.menu.menuCard {
+  /* Ancoraggio alla card: il genitore passa { bottom } inline per
+     ancorare il menu sopra la card "Completamento". Qui azzero il
+     top (che .menu fissa a 112px) così il bottom vince, e l'animazione
+     di entry sale verso l'alto con origin in basso.
+     Specificità .menu.menuCard (0,2,0) per battere .menu (0,1,0). */
+  top: auto !important;
+  transform: translateY(12px);
+  transform-origin: bottom center;
+}
+.menu.menuCard.menuOpen {
+  transform: translateY(0);
+  /* l'override del top va ripetuto qui: la regola di apertura è
+     successiva nel file e a parità di specificità vincerebbe */
+  top: auto !important;
 }
 .menu::-webkit-scrollbar { display: none; }
 /* Fallback: browser senza backdrop-filter -> fondo quasi pieno per

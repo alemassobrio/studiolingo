@@ -58,6 +58,18 @@ export default function ChapterPopup({ chapter, chapters = [], objSections = [],
       >
         <div className="popup-head">
           <h3>Capitolo {chapter.num}</h3>
+          {/* chiusura rapida in alto a destra: stessa azione del
+              click sullo sfondo / "Chiudi" — su telefono evita di
+              dover mirare il bottone in fondo alla card */}
+          <button
+            type="button"
+            className="popup-close"
+            aria-label="Chiudi e torna al percorso"
+            title="Chiudi (Esc)"
+            onClick={onClose}
+          >
+            ✕
+          </button>
         </div>
         <p className="popup-sub">
           Rinomina il capitolo e valuta i suoi argomenti.

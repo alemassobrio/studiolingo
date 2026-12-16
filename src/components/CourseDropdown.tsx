@@ -21,6 +21,20 @@ export interface CourseDropdownProps {
   tabs: string[];
   /** Corso attualmente attivo (viene evidenziato nel menu). */
   active?: string;
+  /** Stato controllato del menu (lifted in App): true aperto, false chiuso.
+   *  Se assente il componente gestisce lo stato da solo (usa interna). */
+  open?: boolean;
+  /** Da dove "apre" il menu: "top" (dal pulsante hamburger, scende
+   *  dall'alto) oppure "card" (dal nome corso nella card
+   *  "Completamento": il menu si ancora alla card e si apre DAL
+   *  BASSO, salendo verso l'alto). Default "top". */
+  anchor?: "top" | "card";
+  /** Posizionamento custom del menu (solo con anchor="card"): il
+   *  genitore misura il nome corso e passa es. { bottom: N } perche'
+   *  il menu appaia appena sopra la card. Ha priorita' su --menu-top. */
+  menuStyle?: React.CSSProperties;
+  /** Callback di apertura/chiusura (solo con stato controllato). */
+  onOpenChange?: (open: boolean) => void;
   /** Callback emessa quando l'utente sceglie una tab. */
   onTabSelect?: (tabName: string) => void;
   /** Callback del tasto "Nuovo": aggiunge un corso (come la sezione tab). */
@@ -37,6 +51,10 @@ export interface CourseDropdownProps {
  * L'overlay e' assoluto sopra il contenuto scorrevole (non influisce
  * sul flusso del documento), con transizione di 250ms. Si chiude con
  * click fuori, Escape o nuova scelta.
+ * Stato CONTROLLED opzionale (open/onOpenChange): il genitore (App)
+ * puo' aprire lo stesso menu dal nome corso della card "Completamento"
+ * (anchor="card") — il menu allora si ancora alla card e scende verso
+ * il basso (variabile CSS --menu-top).
  *
  * Accessibilita': aria-label="Menu" + aria-haspopup/aria-expanded sul
  * trigger, role="menu"
@@ -46,10 +64,24 @@ export interface CourseDropdownProps {
 export default function CourseDropdown({
   tabs,
   active,
+  open: openProp,
+  anchor = "top",
+  menuStyle,
+  onOpenChange,
   onTabSelect,
   onAddTab,
 }: CourseDropdownProps) {
-  const [open, setOpen] = useState(false);
+  const [internalOpen, setInternalOpen] = useState(false);
+  // stato controllato se il genitore passa la prop, altrimenti interno
+  const open = openProp !== undefined ? openProp : internalOpen;
+  const setOpen = useCallback(
+    (updater: boolean | ((wasOpen: boolean) => boolean)) => {
+      const next = typeof updater === "function" ? updater(open) : updater;
+      if (openProp !== undefined) onOpenChange?.(next);
+      else setInternalOpen(next);
+    },
+    [open, openProp, onOpenChange]
+  );
   const rootRef = useRef<HTMLDivElement | null>(null);
 
   /* Chiusura: click fuori + tasto Escape.
@@ -132,9 +164,14 @@ export default function CourseDropdown({
           sopra il contenuto, invisibile e non intercettabile quando
           chiusa. Stessa riga di pill della sezione tab + "Nuovo". */}
       <div
-        className={styles.menu + (open ? " " + styles.menuOpen : "")}
+        className={
+          styles.menu +
+          (open ? " " + styles.menuOpen : "") +
+          (anchor === "card" ? " " + styles.menuCard : "")
+        }
         role="menu"
         aria-label="Scegli corso"
+        style={anchor === "card" && menuStyle ? menuStyle : undefined}
       >
         {isEmpty && <span className={styles.emptyMsg}>Nessun corso</span>}
         {tabs.map((tabName) => {

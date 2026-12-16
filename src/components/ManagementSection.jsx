@@ -5,8 +5,12 @@ import { nodeMax } from "./nodeColors";
    Pannello della voce omonima della bottom nav: gestisce i CORSI
    (le tab in alto). Per ogni corso mostra:
      • capitoli totali, nodi, step totali e % di completamento;
-     • elimina il corso (pillole di testo, stesse fisiche di squish
-       degli altri tasti); la rinomina vive nella card "Modifica".
+     • elimina il corso (bottone tondo con cestino, doppia pressione
+       per confermare) e lo modifica (bottone tondo con matita);
+       i bottoni d'azione sono grandi e comodi da premere da telefono.
+       Il titolo del corso occupa almeno meta' della larghezza della
+       card (max 2 righe, ellipsis) e resta leggibile anche con nomi
+       lunghi; la progress bar sottostante resta invariata.
      • apre il corso (vai alla tab) e ne mostra i capitoli in elenco
        con l'anteprima dei bottoni (pallino azzurro teoria / corallo
        esercizio, con i loro step) e lo stato (dichiarato in sr-only).
@@ -95,15 +99,18 @@ export function ManagementSection({ programs, levels = {}, activeTab, onAddTab, 
 
                   <span className="mg-actions">
                     {/* apre la card modale di gestione: lì si rinomina, riordina
-                        e si completa il corso — niente più "Rinomina" qui */}
-                    <button type="button" className="mg-open" title="Modifica il corso" aria-label={"Modifica " + name} onClick={() => onManageTab?.(name)}>
-                      Modifica
+                        e si completa il corso — matita instead di "Modifica" */}
+                    <button type="button" className="mg-icon-btn mg-edit" title="Modifica il corso" aria-label={"Modifica " + name} onClick={() => onManageTab?.(name)}>
+                      {/* matita */}
+                      <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true" focusable="false">
+                        <path d="M17 3a2.828 2.828 0 1 1 4 4L7.5 20.5 2 22l1.5-5.5L17 3z" />
+                      </svg>
                     </button>
                     <button
                       type="button"
-                      className={"mg-delete" + (confirming ? " armed" : "")}
+                      className={"mg-icon-btn mg-delete" + (confirming ? " armed" : "")}
                       title={confirming ? "Clicca ancora per eliminare" : "Elimina il corso"}
-                      aria-label={"Elimina " + name}
+                      aria-label={confirming ? "Conferma: elimina " + name : "Elimina " + name}
                       onClick={() => {
                         if (confirming) {
                           onDeleteTab(name);
@@ -114,7 +121,14 @@ export function ManagementSection({ programs, levels = {}, activeTab, onAddTab, 
                         }
                       }}
                     >
-                      {confirming ? "Conferma" : "Elimina"}
+                      {/* cestino */}
+                      <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true" focusable="false">
+                        <path d="M3 6h18" />
+                        <path d="M8 6V4a1 1 0 0 1 1-1h6a1 1 0 0 1 1 1v2" />
+                        <path d="M19 6l-1 14a2 2 0 0 1-2 2H8a2 2 0 0 1-2-2L5 6" />
+                        <path d="M10 11v6" />
+                        <path d="M14 11v6" />
+                      </svg>
                     </button>
                   </span>
                 </div>

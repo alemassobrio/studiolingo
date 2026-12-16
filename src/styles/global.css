@@ -220,11 +220,25 @@ h1, h2, h3 {
   display: flex; align-items: center; gap: 8px;
 }
 
-/* tasto RESET */
+/* tasto RESET — solo icona "freccia che ruota": pillola rotonda,
+   svg centrata; al premere l'icona compie un giro (spin, poi torna
+   allo stato iniziale: nessun residuo di rotazione) */
 .reset {
-  padding: 8px 14px;
-  font-size: 11px; letter-spacing: 1px; text-transform: uppercase;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  width: 44px; height: 44px;
+  padding: 0;
+  border-radius: 50%;
   color: var(--neu-text);
+}
+.reset svg {
+  width: 20px; height: 20px;
+  transition: transform 150ms ease;
+}
+.reset:active svg {
+  transform: rotate(-360deg);
+  transition: transform 500ms cubic-bezier(0.34, 0.1, 0.3, 1);
 }
 
 /* ---------- OVERLAY SUPERIORE: trigger "Scegli Corso" + RESET ----------
@@ -374,7 +388,7 @@ h1, h2, h3 {
               inset 8px -8px 14px var(--node-l);
 }
 
-/* pillola piccola (SWITCH!, REGALO!) */
+/* pillola piccola (SWITCH!, ecc.) */
 .pill {
   display: inline-block;
   padding: 4px 11px;
@@ -385,7 +399,6 @@ h1, h2, h3 {
   background: var(--neu-blue);
   box-shadow: var(--neu-raised-sm);
 }
-.pill.reward { background: var(--neu-pink); }
 
 /* ---------- CTA DI PERCORSO: RICOMPENSA (primaria) ---------- */
 .gift-node { display: flex; justify-content: center; margin-top: 8px; }
@@ -440,13 +453,34 @@ h1, h2, h3 {
 /* nome del corso nel titolo: TINTA ACCENTO come la tab attiva del
    dropdown "Scegli Corso" (.tabActive) + BAGLIORE — due strati di
    text-shadow nello stesso viola: uno fitto vicino (glow) e uno largo
-   e tenue (alone). Lo span resta inline dentro l'h2:
-   ellipsis/troncamento se il nome non entra nella riga. */
+   e tenue (alone). E' un bottone: toccandolo il menu a tendina si
+   apre ancorato alla card (dal basso). Lo span resta inline dentro
+   l'h2: ellipsis/troncamento se il nome non entra nella riga. */
 .status-head .course-name {
+  appearance: none;
+  border: 0;
+  background: none;
+  padding: 0;
+  font: inherit;
+  letter-spacing: inherit;
+  text-transform: inherit;
+  cursor: pointer;
+  border-radius: 8px;
+  max-width: 100%;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+  vertical-align: bottom;
   color: var(--neu-accent);
   text-shadow:
     0 0 7px rgba(123, 104, 238, 0.75),
     0 0 16px rgba(123, 104, 238, 0.45);
+  transition: filter 150ms ease;
+}
+.status-head .course-name:hover { filter: brightness(1.12); }
+.status-head .course-name:focus-visible {
+  outline: 3px solid var(--neu-accent);
+  outline-offset: 3px;
 }
 .status-head .status-sep {
   color: var(--neu-text);
@@ -477,22 +511,38 @@ h1, h2, h3 {
   /* bagliore NEUTRO: grigio standard del design system (stessa
      tonalità di --neu-raised) al posto del viola d'accento */
   box-shadow: 0 0 10px rgba(103, 103, 103, 0.5);
-  transition: width 300ms ease;
+  /* avanzamento FLUIDO "a velocita' crescente": partenza lenta,
+     acceleratione nel mezzo, arrivo morbido. La barra segue ogni
+     step intermedio delle esercitazioni (1/max del salto totale). */
+  transition: width 720ms cubic-bezier(0.5, 0, 0.2, 1.45);
 }
 /* indicatore che segue la punta del riempimento */
 .mark { position: absolute; top: 24px; }
-.mark.knob { translate: -50% 0; transition: left 300ms ease; }
+/* stessa curva "accelerata" del riempimento: la caramella arriva
+   insieme alla punta, senza ritardi */
+.mark.knob { translate: -50% 0; transition: left 720ms cubic-bezier(0.5, 0, 0.2, 1.45); }
 .knob-hop {
   display: block;
   width: 22px; height: 22px; border-radius: 50%;
   background: var(--neu-blue);
   box-shadow: var(--neu-raised-sm);
 }
+/* meta' finale: pallino ROSA INGRANDITO (13 → 22px) con il simbolo
+   del regalo dentro: centro esatto sulla fine della barra, colore
+   bianco per staccare dal rosa. Al passare della caramella sopra
+   non cambia nulla: e' la meta', resta fissa. */
 .mark.goal {
-  right: 2px;
-  width: 13px; height: 13px; border-radius: 50%;
+  right: 0;
+  width: 22px; height: 22px; border-radius: 50%;
+  display: flex; align-items: center; justify-content: center;
   background: var(--neu-pink);
   box-shadow: var(--neu-raised-sm);
+  color: #fff;
+}
+.mark.goal svg { width: 13px; height: 13px; display: block; }
+/* movimenti ridotti: la barra si aggiorna senza curva elastica */
+@media (prefers-reduced-motion: reduce) {
+  .status-fill, .mark.knob { transition: width 200ms linear, left 200ms linear; }
 }
 
 /* ---------- BOTTOM NAV ---------- */
@@ -633,9 +683,14 @@ h1, h2, h3 {
 
 .mg-row { display: flex; align-items: center; gap: 9px; }
 
-/* nome corso: testo-button "fantasma" */
+/* nome corso: testo-button "fantasma". Il titolo del corso occupa
+   ALMENO meta' della larghezza della card: flex-basis 50% e un minimo
+   assoluto (170px) cosi' anche con nomi lunghi resta leggibile —
+   max 2 righe con ellipsis (clamp) invece di un'unica riga troncata
+   troppo presto. */
 .mg-name {
-  flex: 1; min-width: 0;
+  flex: 1 1 50%;
+  min-width: min(50%, 170px);
   display: flex; flex-direction: column; gap: 2px;
   background: none; border: none; padding: 4px 6px;
   text-align: left; cursor: pointer;
@@ -646,7 +701,14 @@ h1, h2, h3 {
 .mg-name-line { display: flex; align-items: center; gap: 7px; min-width: 0; }
 .mg-name strong {
   font-size: 16px; color: var(--neu-heading);
-  overflow: hidden; text-overflow: ellipsis; white-space: nowrap;
+  /* nomi lunghi: fino a 2 righe, poi ellipsis — mai tagliati a meta'
+     parola su una sola riga */
+  display: -webkit-box;
+  -webkit-line-clamp: 2;
+  -webkit-box-orient: vertical;
+  overflow: hidden;
+  overflow-wrap: anywhere;
+  line-height: 1.3;
 }
 .mg-badge-active {
   flex: none;
@@ -673,14 +735,36 @@ h1, h2, h3 {
 }
 .mg-pct.full { background: var(--neu-pink); }
 
-/* azioni del corso */
-.mg-actions { display: flex; gap: 8px; flex: none; }
-.mg-actions button {
-  padding: 7px 11px;
-  font-size: 10.5px; letter-spacing: 0.5px; text-transform: uppercase;
+/* azioni del corso: bottoni TONDI con icona (matita / cestino),
+   dimensione generosa 48x48 per l'uso da telefono. Il testo resta
+   disponibile per screen reader (aria-label) e come title. */
+.mg-actions { display: flex; gap: 10px; flex: none; }
+.mg-icon-btn {
+  width: 48px; height: 48px; flex: none;
+  display: flex; align-items: center; justify-content: center;
+  border: 0;
+  border-radius: 50%;
+  cursor: pointer;
+  color: var(--neu-heading);
+  background: var(--neu-btn-grad, linear-gradient(225deg, #f0f0f0, #cacaca));
+  box-shadow: var(--neu-btn-shadow, -8px 8px 14px #676767, 8px -8px 14px #ffffff);
+  transition: box-shadow 150ms ease, color 150ms ease;
 }
-.mg-actions .mg-delete.armed {
+.mg-icon-btn svg { width: 22px; height: 22px; display: block; }
+.mg-icon-btn:active { box-shadow: var(--neu-btn-pressed, inset -8px 8px 14px #676767, inset 8px -8px 14px #ffffff); }
+.mg-icon-btn:focus-visible { outline: 3px solid var(--neu-accent); outline-offset: 3px; }
+/* elimina in armed (seconda pressione = conferma): accento + pulse
+   del bordo per segnalare l'azione in attesa */
+.mg-icon-btn.mg-delete.armed {
   color: var(--neu-accent);
+  animation: mgArmedPulse 900ms ease-in-out infinite;
+}
+@keyframes mgArmedPulse {
+  0%, 100% { box-shadow: var(--neu-btn-shadow); }
+  50% { box-shadow: var(--neu-btn-shadow), 0 0 0 4px color-mix(in srgb, var(--neu-accent) 35%, transparent); }
+}
+@media (prefers-reduced-motion: reduce) {
+  .mg-icon-btn.mg-delete.armed { animation: none; }
 }
 
 /* mini-barra avanzamento corso */
@@ -790,8 +874,27 @@ h1, h2, h3 {
   background: var(--neu-base);
   box-shadow: var(--neu-raised);
 }
-.popup-head { margin-bottom: 4px; }
+.popup-head { display: flex; align-items: center; gap: 10px; margin-bottom: 4px; }
 .popup-head h3 { margin: 0; font-size: 19px; }
+/* chiusura a X in alto a destra della card: bottone tondo 44x44
+   (zona-touch generosa da telefono), stile neumorfo come gli altri
+   tasti. Vive solo nei popup con onClose rapido (capitolo). */
+.popup-close {
+  margin-left: auto;
+  flex: none;
+  width: 44px; height: 44px;
+  display: flex; align-items: center; justify-content: center;
+  border: 0;
+  border-radius: 50%;
+  cursor: pointer;
+  font: inherit; font-size: 15px; font-weight: 700;
+  color: var(--neu-heading);
+  background: var(--neu-btn-grad, linear-gradient(225deg, #f0f0f0, #cacaca));
+  box-shadow: var(--neu-btn-shadow, -8px 8px 14px #676767, 8px -8px 14px #ffffff);
+  transition: box-shadow 150ms ease;
+}
+.popup-close:active { box-shadow: var(--neu-btn-pressed, inset -8px 8px 14px #676767, inset 8px -8px 14px #ffffff); }
+.popup-close:focus-visible { outline: 3px solid var(--neu-accent); outline-offset: 3px; }
 .popup-sub { margin: 0 0 14px; font-size: 12.5px; line-height: 1.5; }
 
 /* pallino chip: cerchio raised di base (in .mini dentro i chip dei nodi) */
@@ -886,6 +989,16 @@ h1, h2, h3 {
 
 /* ---------- POPUP GESTIONE CAPITOLO ---------- */
 .chapter-popup { max-height: calc(100dvh - 48px); overflow-y: auto; }
+/* ---------- SCHERMATA CHECKBOX ARGOMENTI: MOBILE ----------
+   Su telefono (rif. iPhone 13) la card del questionario non occupa
+   piu' tutta la lunghezza: sopra e sotto restano zone esterne
+   vuote (backdrop) piu' ampie, cosi' i tap accidentali verso i
+   bordi dello schermo non colpiscono la card cliccabile; la X in
+   alto a destra resta la via di uscita rapida e voluta. */
+@media (max-width: 480px) {
+  .popup-backdrop { padding: 34px 16px; }
+  .chapter-popup { max-height: 68vh; }
+}
 .cp-label {
   display: block;
   font-weight: 600; font-size: 11px;
@@ -908,7 +1021,7 @@ h1, h2, h3 {
   .chapter { translate: calc(var(--x, 0px) * 0.65) 0; }
   .node { width: 68px; height: 68px; font-size: 15px; }
   .wordmark { font-size: 15px; }
-  .reset { padding: 8px 11px; }
+  .reset { width: 40px; height: 40px; }
   .path-tools { gap: 6px; }
   .overlay-bar { padding: 0 10px; }
   .path-cta { padding: 14px 28px; }

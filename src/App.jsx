@@ -186,7 +186,7 @@ const INITIAL_PROGRAMS = {
       nodes: [
         { id: "t-n1", nodeKind: "teoria" },
         { id: "t-n2", nodeKind: "esercizio" },
-        { id: "t-n3", nodeKind: "esercizio", pill: "Switch!" },
+        { id: "t-n3", nodeKind: "esercizio" },
       ],
     },
     {
@@ -234,6 +234,16 @@ export default function App() {
   // livelli colore dei bottoni: { idNodo: tapFatti }
   // (esercizio arriva a 3 → verde, teoria a 1 → verde)
   const [levels, setLevels] = useState(persisted ? persisted.levels : {});
+
+  // menu a tendina "Scegli Corso": lo stato vive QUI (lifted) cosi'
+  // lo stesso menu puo' aprirsi sia dal pulsante hamburger in alto
+  // sia dal nome corso nella card "Completamento". null = chiuso;
+  // { anchor: "card", top } = aperto ancorato alla card (top = bottom
+  // del nome corso in coordinate viewport): il menu appare appena
+  // sopra la card, salendo dal basso.
+  const [menuState, setMenuState] = useState(null);
+  const dropdownOpen = Boolean(menuState);
+  const dropdownAnchor = menuState && menuState.anchor === "card" ? "card" : "top";
 
   // OBIETTIVI "senza capitoli": sezioni importate dal .json che
   // vivono solo nel questionario, agganciate al NOME del corso:
@@ -369,7 +379,16 @@ export default function App() {
       totalNodes++;
       if (isNodeDone(n, levels)) doneNodes++;
     }
-  const progressPct = totalNodes === 0 ? 0 : Math.round((doneNodes / totalNodes) * 100);
+  // ogni step fatto dentro un nodo vale 1/max del percorso: la barra
+  // avanza GIA' durante gli step intermedi delle esercitazioni, non
+  // solo quando il bottone diventa verde (0% → 1/3 → 2/3 → 100%).
+  let doneSteps = 0;
+  for (const c of chapters)
+    for (const n of c.nodes) {
+      const max = nodeMax(n);
+      doneSteps += Math.min(levels[n.id] || 0, max) / max;
+    }
+  const progressPct = totalNodes === 0 ? 0 : Math.round((doneSteps / totalNodes) * 100);
 
   // il capitolo "corrente" è il primo non ancora completato:
   // solo lui (e i già completati) sono giocabili, gli altri restano bloccati.
@@ -392,6 +411,11 @@ export default function App() {
     setStudyPopup({ ci: chapterIndex, node });
   };
 
+  // counter che fa "rimbalzare" la barra alla fine di ogni salto:
+  // cambia solo quando un nodo si completa (vedi confirmStudy) e va
+  // come key su fill e caramella per riavviare l'animazione bounce.
+  const [barBump, setBarBump] = useState(0);
+
   // "Ho completato lo studio": il contatore avanza di uno step e si
   // controlla se il capitolo è completo (toast + sblocco del prossimo).
   const confirmStudy = () => {
@@ -403,7 +427,11 @@ export default function App() {
       [node.id]: Math.min((levels[node.id] || 0) + 1, nodeMax(node)),
     };
     setStudyPopup(null);
+    // animazione della barra: alla conferma lo step e' "fatto" → la
+    // barra salta di 1/max con velocita' crescente + rimbalzo finale
+    const bumped = (nextLevels[node.id] || 0) >= nodeMax(node);
     setLevels(nextLevels);
+    if (bumped) setBarBump((b) => b + 1);
 
     if (!isChapterDone(chapter, levels) && isChapterDone(chapter, nextLevels)) {
       if (chapters.every((c) => isChapterDone(c, nextLevels))) {
@@ -580,14 +608,39 @@ export default function App() {
           <CourseDropdown
             tabs={tabs}
             active={activeTab}
+            open={dropdownOpen}
+            anchor={dropdownAnchor}
+            menuStyle={
+              menuState && menuState.anchor === "card"
+                // il menu è position:fixed e menuState.top è il FONDO
+                // della card (coordinate viewport): per farlo apparire
+                // appena SOPRA la card, il bottom deve essere
+                // viewport - fondo card + margine
+                ? { bottom: window.innerHeight - menuState.top + 10 }
+                : undefined
+            }
+            onOpenChange={(next) =>
+              setMenuState(
+                // stato CONTROLLATO: la openProp governa tutto, quindi
+                // onOpenChange va sempre riverificato — se il toggle è
+                // partito dal nome corso (anchor "card") non va sovrascritto
+                next
+                  ? { anchor: menuState ? menuState.anchor : "top" }
+                  : null
+              )
+            }
             onTabSelect={setActiveTab}
             onAddTab={() => setNewTabOpen(true)}
           />
         )}
         {view === "home" && (
           <div className="path-tools">
-            <button type="button" className="reset" onClick={resetAll} title="Ripristina i bottoni alla situazione di partenza">
-              Reset
+            <button type="button" className="reset" onClick={resetAll} aria-label="Ripristina i bottoni" title="Ripristina i bottoni alla situazione di partenza">
+              {/* freccia di reset: arco con punta, ruota al premere */}
+              <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.2" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true" focusable="false">
+                <path d="M3 12a9 9 0 1 0 3-6.7" />
+                <path d="M3 4v5h5" />
+              </svg>
             </button>
           </div>
         )}
@@ -740,7 +793,20 @@ export default function App() {
       {/* card "Completamento percorso": fascia FISSA tra l'area scorrevole
           e la bottom nav — nessun bottone può apparire nello spazio tra
           i suoi bordi e la nav (l'area scorre solo sopra di essa). */}
-      {view === "home" && <StatusCard progress={progressPct} courseName={activeTab} />}
+      {view === "home" && (
+        <StatusCard
+          progress={progressPct}
+          courseName={activeTab}
+          bump={barBump}
+          onCourseNameClick={(rect) =>
+            setMenuState((cur) =>
+              cur && cur.anchor === "card"
+                ? null // tap di nuovo sul nome: chiude il menu ancorato
+                : { anchor: "card", top: rect.top }
+            )
+          }
+        />
+      )}
 
       <BottomNav
         active={
