@@ -2,6 +2,12 @@ node_modules/
 dist/
 tools/
 npm-cache/
+AppData/
+Python/
+dist-check/
+dist-preview/
+*-preview.html
+src/**/*.css.*-backup
 *.local
 *.log
 .DS_Store

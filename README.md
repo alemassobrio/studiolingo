@@ -59,29 +59,33 @@ npx wrangler pages deploy dist --project-name studiolingo
 ```
 src/
 ├── main.jsx              bootstrap React
-├── App.jsx               composizione della Home (+ dati solo-display dal disegno)
-├── styles/global.css     design system in stile Duolingo
+├── App.jsx               composizione delle viste (home/management/charts/impostazioni) e logica di gioco
+├── objectives.js         parser/import .json degli obiettivi (sezioni → capitoli/topics, stati todo/review/mastered)
+├── deviceProfile.js      rilevazione device (desktop/mobile, orientamento) per adattare il layout
+├── zoomGuard.js          guardia sul meta viewport (disattiva lo zoom indesiderato)
+├── styles/global.css     design system neumorfico in stile Duolingo
 └── components/
-    ├── icons.jsx         icone SVG inline (disegnate a tratto, stile doodle)
-    ├── nodeColors.js     palette e interpolazione colori a step dei nodi
-    ├── TopBar.jsx        logo 😊, wordmark [STUDIO]LINGO, ★ XP, 🔥 streak
-    ├── SubjectTabs.jsx   tab materie (Test/Inglese/Render) + ➕ — cliccabili, ognuna col suo programma
-    ├── NewTabPopup.jsx   popup per battezzare un nuovo corso (tab)
-    ├── ChapterLabel.jsx  etichetta capitolo (CAP. …) — cliccabile per gestirlo
-    ├── ChapterPopup.jsx  popup gestione capitolo: rinomina, riordina lezioni, ➕ nodi
-    ├── ChapterEditPopup.jsx popup con campo testo per rinominare/battezzare un capitolo
-    ├── PathNode.jsx      nodo teoria/esercizio con contatore 0/1 · 0/3
-    ├── AddNodeButton.jsx bottone ➕ "Aggiungi nodo" (apre il popup)
-    ├── ShowToggle.jsx    toggle accanto a RESET: attiva la modalità modifica
-    ├── SettingsSection.jsx pannello Impostazioni: memoria .json (esporta/importa)
-    ├── ManagementSection.jsx pannello Management Progetti: gestisce i corsi
-    ├── NewChapterButton.jsx segnaposto "Dai un nome al capitolo" (tab vuota)
-    ├── GiftButton.jsx    pulsante REGALO viola (al posto del ➕ quando è nascosto)
-    ├── AddNodePopup.jsx  popup: scegli tipo blocco → teoria/esercizio/capitolo + numero di step
+    ├── TopBar.jsx             logo 😊, wordmark [STUDIO]LINGO, ★ XP, 🔥 streak
+    ├── BottomNav.jsx          HOME · WISHLIST · MANAGEMENT PROGETTI · GRAFICO PROGRESSI · IMPOSTAZIONI (solo icone; funzionano Home, Management e Grafico Progressi)
+    ├── CourseDropdown.jsx     menu hamburger: selettore corsi (tab orizzontali + "Nuovo"), ancorabile alla card "Completamento"
+    ├── CourseManageModal.jsx  gestione corso: capitoli, topics, drag&drop per riordinare, import .json obiettivi con anteprima
+    ├── ManagementSection.jsx  pannello Management Progetti: gestisce i corsi
+    ├── ProgressSection.jsx    Grafico Progressi: ciambella per corso (padroneggiati/da rivedere/non affrontati) + dettagli per capitolo
+    ├── TopicChecklist.jsx     checklist argomenti con stati blu/giallo/verde (click = ciclo di stato)
+    ├── ChapterLabel.jsx       etichetta capitolo (CAP. …) — cliccabile per gestirlo
+    ├── ChapterPopup.jsx       popup gestione capitolo: rinomina, topics spuntabili
+    ├── ChapterEditPopup.jsx   popup con campo testo per rinominare/battezzare un capitolo
+    ├── PathNode.jsx           nodo teoria/esercizio con LED per step
+    ├── NotePopup.jsx          nota sticky per corso ("annota le cose importanti!")
+    ├── NewTabPopup.jsx        popup per battezzare un nuovo corso (tab)
+    ├── NewChapterButton.jsx   segnaposto "Dai un nome al capitolo" (tab vuota)
+    ├── Modal.jsx              card modale condivisa (overlay, Escape, click fuori)
+    ├── SettingsSection.jsx    pannello Impostazioni: memoria .json (esporta/importa) + manutenzione
+    ├── GiftButton.jsx         pulsante REGALO viola (placeholder: "Regali e ricompense — in arrivo")
     ├── CompleteStudyPopup.jsx popup "Ho completato lo studio" (conferma dell'advance)
-    ├── Toast.jsx         notifica "Capitolo completato!"
-    ├── StatusCard.jsx    "Completamento percorso" + medaglia + razzo 🚀 + REGALO!
-    └── BottomNav.jsx     HOME · WISHLIST · MANAGEMENT PROGETTI · GRAFICO PROGRESSI · IMPOSTAZIONI (Home, Management e Impostazioni funzionanti)
+    ├── Toast.jsx              notifica "Capitolo completato!"
+    ├── StatusCard.jsx         "Completamento percorso" + medaglia + razzo 🚀 (barra trascinabile)
+    └── nodeColors.js          palette e interpolazione colori a step dei nodi
 ```
 
 ## Meccaniche attive
@@ -94,7 +98,11 @@ src/
 - **Tab vuota**: compare il segnaposto tratteggiato **"Dai un nome al capitolo"**: al tocco si battezza e si crea il primo capitolo. Scompare appena esiste almeno un capitolo.
 - **Toggle = modalità modifica**: accesa compare solo il tasto ➕ **"Aggiungi"**; spenta compare il pulsante **REGALO** viola 🎁 (da quando c'è almeno un capitolo).
 - **Barra "Completamento percorso" dinamica**: la % è quella reale dei nodi verdi del percorso attivo; un razzo 🚀 (puntato in avanti) viaggia lungo la barra (con un piccolo salto a ogni progresso) fino al regalo finale. La barra è un overlay **sticky in basso**, sempre visibile mentre scorri; lo stesso vale per RESET e toggle (sticky in alto).
+- **Barra in basso a 5 voci** (solo icone, con tooltip): **Home**, **Wishlist** (⚠️ in arrivo: il pulsante non ha ancora una view), **Management Progetti**, **Grafico Progressi** (ciambella per corso: verde padroneggiati / giallo da rivedere / blu non affrontati, + dettaglio per capitolo) e **Impostazioni**.
+- **Menu corsi (hamburger)**: in alto a sinistra si apre il menu con tutte le funzioni del selettore corsi; il nome corso nella card "Completamento" apre lo stesso menu ancorato alla card.
+- **Nota sticky per corso**: il tondo accanto al percorso apre un popup per annotare le cose importanti; la nota si salva per ogni corso.
 - **Impostazioni → Manutenzione**: **Ripristina schede Test** (riporta il programma completo di Test, progressi di Test azzerati) ed **Elimina tutto** (svuota tutte le schede e azzera i livelli; chiede una seconda conferma).
+- **★ XP e 🔥 streak**: valori di esempio statici in `App.jsx` (53 XP, streak 3), non ancora collegati al progresso reale.
 - **Reset**: azzera i livelli dei bottoni e richiude i capitoli.
 
 > Il logo è la mascotte polpo-lampadina: `src/assets/studiolingo-logo.png` (PNG trasparente, usato in `TopBar.jsx`). Le icone per schermata Home e favicon in `public/icons/` sono generate dalla stessa immagine.
