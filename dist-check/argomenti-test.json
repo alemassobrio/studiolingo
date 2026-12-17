@@ -1,0 +1,12 @@
+{
+  "corso": "Corso di prova — tutti i formati",
+  "descrizione": "File di test per il parser di STUDIOLINGO. Chiavi note al parser: argomenti, sections, sezioni, objectives, obiettivi, programma (contenuto) e testo, text, contenuto, content, body. Le altre chiavi (come questa) vengono ignorate in sicurezza.",
+  "argomenti": [
+    "Primo blocco, separato da VIRGOLE: Algebra lineare, Spazi vettoriali, Trasformazioni lineari, Autovalori e autovettori. (1cfu).",
+    "Secondo blocco, separato da PUNTI E VIRGOLA: Richiami di insiemi; Operazioni tra insiemi; Dimostrazioni per induzione; Cardinalità. (2cfu).",
+    "Terzo blocco, separato da A-CAPO: Limiti di successione\nContinuità\nderivate\nIntegrali di funzione. (3cfu).",
+    "Quarto blocco, marcatore CON SPAZI: Equazioni differenziali ordinarie, Equazioni a derivate parziali, Sistemi lineari. ( 4 cfu ).",
+    "Quinto blocco SENZA marcatore cfu: finisce in fondo alla lista come sezione senza cfu — Etica della ricerca, Ripasso generale.",
+    "Sesto blocco, marcatore cfu SENZA NUMERO in coda: Metodi numerici, Interpolazione e approssimazione, Radici di equazioni. (cfu)."
+  ]
+}

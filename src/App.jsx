@@ -10,6 +10,7 @@ import ChapterEditPopup from "./components/ChapterEditPopup";
 import ChapterPopup from "./components/ChapterPopup";
 import ProgressSection from "./components/ProgressSection";
 import CompleteStudyPopup from "./components/CompleteStudyPopup";
+import NotePopup from "./components/NotePopup";
 import { nodeMax } from "./components/nodeColors";
 import GiftButton from "./components/GiftButton";
 import NewChapterButton from "./components/NewChapterButton";
@@ -77,9 +78,19 @@ import { initZoomGuard } from "./zoomGuard";
 
 // curva del sentiero: oscillazione laterale di ogni elemento.
 // amp = spostamento massimo (px), step = quanto la fase avanza
-// per elemento (più basso = onda più lenta e ampia).
+// per elemento. STEP ≈ 2π/10 (un periodo ogni ~10 elementi, onda
+// LENTA): con step grandi l'elemento successivo "scappava" rispetto
+// al precedente e si vedevano salti (fino a 45px tra due vicini);
+// con 2π/10 il salto massimo tra elementi consecutivi scende a 27px
+// e il pendio non si inverte mai bruscamente.
 const SINE_AMP = 46;
-const SINE_STEP = 0.9;
+const SINE_STEP = (Math.PI * 2) / 10;
+
+// Il tondo "annotazioni" (R3) vive nel flusso del sentiero ma resta
+// sulla STESSA ascissa X per tutti i bottoni: l'offset che compensa la
+// curva sinusoidale è nel margine sinistro CSS di .node-notes
+// (mezza larghezza del disco + meta' del tondo + 2px di scarto, con
+// valori ridotti sotto i 400px di schermo).
 
 // Le "materie" (i corsi) sono DINAMICHE: nascono da INITIAL_PROGRAMS
 // ma si possono aggiungere (bottone "Nuovo" accanto alle tab), rinominare ed
@@ -150,6 +161,34 @@ const isChapterDone = (chapter, levels) =>
 
 // etichetta mostrata nel sentiero: "Cap. N · nome"
 const chapterLabel = (ch) => "Cap. " + ch.num + " · " + ch.name;
+
+// R2: il nome di default di un'esercitazione è "esercitazione-<n>", dove
+// <n> è il numero del bottone fra tutti i bottoni ESERCIZIO del corso
+// (in ordine di sentiero). Il nome personalizzato vive su node.name.
+const countExerciseIndex = (chapters) => {
+  const map = new Map(); // id nodo → numero esercizio (1-based)
+  let n = 0;
+  for (const c of chapters || [])
+    for (const node of c.nodes || [])
+      if (node.nodeKind === "esercizio") map.set(node.id, ++n);
+  return map;
+};
+
+// R3/R4: tutte le note del corso, in ordine cronologico per NUMERO di
+// esercitazione (non per ordine di inserimento): se completo prima
+// l'esercitazione 3 e poi la 2, le note della 2 vengono mostrate prima.
+// Ogni voce: { exNum, exerciseName, text, at }.
+const collectNotes = (chapters, notes) => {
+  const exIdx = countExerciseIndex(chapters);
+  const out = [];
+  for (const [nodeId, list] of Object.entries(notes || {})) {
+    if (!Array.isArray(list)) continue;
+    const exNum = exIdx.get(nodeId) ?? Number.MAX_SAFE_INTEGER; // nodi rimossi: in fondo
+    for (const text of list) out.push({ exNum, nodeId, text });
+  }
+  out.sort((a, b) => a.exNum - b.exNum);
+  return out;
+};
 
 // il più alto numeretto tra gli id "new-N"/"cap-new-N" già presenti nei
 // programmi (anche importati da .json): serve per non riutilizzare id
@@ -235,6 +274,18 @@ export default function App() {
   // (esercizio arriva a 3 → verde, teoria a 1 → verde)
   const [levels, setLevels] = useState(persisted ? persisted.levels : {});
 
+  // R3: annotazioni per esercizio: { idNodo: ["nota 1", "nota 2"] } —
+  // una nota per ogni a capo premuto nel popup "annotazioni".
+  // Persiste nel .json come il resto (campo "notes").
+  const [notes, setNotes] = useState(
+    persisted && persisted.notes && typeof persisted.notes === "object"
+      ? persisted.notes
+      : {}
+  );
+
+  // R3: bottone il cui popup annotazioni è aperto (id del nodo)
+  const [notesNode, setNotesNode] = useState(null);
+
   // menu a tendina "Scegli Corso": lo stato vive QUI (lifted) cosi'
   // lo stesso menu puo' aprirsi sia dal pulsante hamburger in alto
   // sia dal nome corso nella card "Completamento". null = chiuso;
@@ -270,6 +321,22 @@ export default function App() {
   // toast "capitolo completato"
   const [toast, setToast] = useState(null);
 
+  // numero di ogni bottone ESERCIZIO del corso attivo (1-based, in ordine
+  // di sentiero): serve per i default "esercitazione-<n>" (R2) e per
+  // ordinare le annotazioni per numero di esercitazione (R4)
+  const exIdx = useMemo(() => countExerciseIndex(chapters), [chapters]);
+
+  // R2: il nome mostrato di un nodo: quello salvato, o il default
+  // "esercitazione-<numero>" per gli esercizi, "teoria" per la teoria.
+  // Usato sia nel sentiero (PathNode) sia nei popup (studio/annotazioni).
+  const nodeNameOf = (node) =>
+    node.name ||
+    (node.nodeKind === "esercizio" ? "esercitazione-" + (exIdx.get(node.id) || 1) : "teoria");
+
+  // R3: il tondo "annotazioni" resta sulla stessa ascissa X per tutti i
+  // bottoni: l'offset è nel margine sinistro CSS di .node-notes
+  // (compensa la curva del disco), nessun offset qui in JS.
+
   // popup "Ho completato lo studio": il nodo in attesa di conferma
   const [studyPopup, setStudyPopup] = useState(null); // { ci, node }
 
@@ -298,15 +365,16 @@ export default function App() {
   // Si riscrive nel browser a ogni modifica → niente si perde.
   const persistData = useMemo(
     () => ({
-      version: 4,
+      version: 5,
       savedAt: new Date().toISOString(),
       device: deviceState,
       programs,
       levels,
+      notes,
       objectives,
       activeTab,
     }),
-    [programs, levels, objectives, activeTab, deviceState]
+    [programs, levels, notes, objectives, activeTab, deviceState]
   );
   useEffect(() => {
     try {
@@ -415,6 +483,28 @@ export default function App() {
   // cambia solo quando un nodo si completa (vedi confirmStudy) e va
   // come key su fill e caramella per riavviare l'animazione bounce.
   const [barBump, setBarBump] = useState(0);
+
+  // R2: rinomina un bottone del percorso (node.name, persistente nel .json)
+  const renameNode = (ci, nodeId, name) => {
+    const clean = name.trim();
+    if (!clean) return;
+    setPrograms((prev) => {
+      const next = { ...prev };
+      const list = [...(next[activeTab] || [])];
+      const chapter = list[ci];
+      if (!chapter) return prev;
+      list[ci] = { ...chapter, nodes: chapter.nodes.map((n) => (n.id === nodeId ? { ...n, name: clean } : n)) };
+      next[activeTab] = list;
+      return next;
+    });
+  };
+
+  // R3: salva una nuova nota per l'esercizio (una a capo = una nota)
+  const addNote = (nodeId, text) => {
+    const clean = text.trim();
+    if (!clean) return;
+    setNotes((prev) => ({ ...prev, [nodeId]: [...(prev[nodeId] || []), clean] }));
+  };
 
   // "Ho completato lo studio": il contatore avanza di uno step e si
   // controlla se il capitolo è completo (toast + sblocco del prossimo).
@@ -537,6 +627,7 @@ export default function App() {
         if (!validateImport(data)) throw new Error("formato non valido");
         setPrograms(data.programs);
         setLevels(data.levels && typeof data.levels === "object" ? data.levels : {});
+        setNotes(data.notes && typeof data.notes === "object" ? data.notes : {});
         setObjectives(data.objectives && typeof data.objectives === "object" ? data.objectives : {});
         if (data.activeTab && data.programs[data.activeTab]) setActiveTab(data.activeTab);
         else if (!data.programs[DEFAULT_TAB]) setActiveTab(Object.keys(data.programs)[0]);
@@ -650,10 +741,21 @@ export default function App() {
       {studyPopup && (
         <CompleteStudyPopup
           nodeKind={studyPopup.node.nodeKind}
+          exerciseName={nodeNameOf(studyPopup.node)}
           progress={levels[studyPopup.node.id] || 0}
           max={nodeMax(studyPopup.node)}
           onConfirm={confirmStudy}
+          onRename={(name) => renameNode(studyPopup.ci, studyPopup.node.id, name)}
           onClose={() => setStudyPopup(null)}
+        />
+      )}
+      {/* R3: card annotazioni del bottone premuto (pulsante "annotazioni") */}
+      {notesNode && (
+        <NotePopup
+          exerciseName={nodeNameOf(chapters.flatMap((c) => c.nodes).find((x) => x.id === notesNode) || { id: notesNode, nodeKind: "esercizio" })}
+          notes={notes[notesNode] || []}
+          onSave={(text) => addNote(notesNode, text)}
+          onClose={() => setNotesNode(null)}
         />
       )}
       {manageChapter && (
@@ -719,7 +821,7 @@ export default function App() {
       <main className="main">
         {/* RESET: ora vive nell'.overlay-bar sopra il sentiero */}
         {view === "charts" ? (
-          <ProgressSection programs={programs} objectives={objectives} />
+          <ProgressSection programs={programs} objectives={objectives} notes={notes} />
         ) : view === "management" ? (
           <ManagementSection
             programs={programs}
@@ -774,6 +876,11 @@ export default function App() {
                     progress={levels[node.id] || 0}
                     max={nodeMax(node)}
                     locked={!unlocked}
+                    exerciseNum={exIdx.get(node.id) || 1}
+                    name={nodeNameOf(node)}
+                    onRename={() => setStudyPopup({ ci, node })}
+                    onNotes={() => setNotesNode(node.id)}
+                    hasNotes={(notes[node.id] || []).length > 0}
                     onPress={() => pressNode(ci, node)}
                   />
                 ))}

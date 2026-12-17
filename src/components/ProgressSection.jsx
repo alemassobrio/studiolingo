@@ -1,5 +1,17 @@
 import { countStatuses, chapterTopics, STATUS_COLORS, STATUS_LABELS } from "../objectives";
 
+// R4: numero del bottone esercizio in ordine di sentiero (1-based),
+// stesso conteggio di App.jsx: le note si ordinano per questo numero,
+// indipendentemente dall'ordine con cui vengono inserite.
+const countExerciseIndex = (chapters) => {
+  const map = new Map();
+  let n = 0;
+  for (const c of chapters || [])
+    for (const node of c.nodes || [])
+      if (node.nodeKind === "esercizio") map.set(node.id, ++n);
+  return map;
+};
+
 /*
  * SEZIONE "GRAFICI E PROGRESSI" — pannello della voce omonima della
  * bottom nav. Per OGNI corso mostra un grafico a torta (ciambella
@@ -20,6 +32,10 @@ import { countStatuses, chapterTopics, STATUS_COLORS, STATUS_LABELS } from "../o
  *   objectives: { nomeCorso: [sezioni "senza capitoli"] } — gli
  *               argomenti dei capitoli non ancora creati contano
  *               nella torta del corso (stessi tre stati)
+ *   notes:      { idNodo: ["nota", ...] } — annotazioni salvate dai
+ *               popup "annotazioni" dei bottoni (R3): sotto alle
+ *               informazioni del corso, in ordine cronologico per
+ *               numero di esercizio (R4)
  */
 
 // angoli → coordinate sul cerchio (0deg = in alto, senso orario)
@@ -111,7 +127,7 @@ function TopicPie({ counts, size = 132 }) {
   );
 }
 
-export default function ProgressSection({ programs, objectives = {} }) {
+export default function ProgressSection({ programs, objectives = {}, notes = {} }) {
   // un corso = i suoi capitoli + le sue sezioni "senza capitoli":
   // entrambi portano topics con lo stesso formato
   const courseNames = Array.from(
@@ -160,6 +176,37 @@ export default function ProgressSection({ programs, objectives = {} }) {
                 ) : (
                   <TopicPie counts={counts} />
                 )}
+                {/* R4: annotazioni del corso, sotto alle informazioni
+                    già presenti, ordinate per numero di esercizio */}
+                {(() => {
+                  const exIdx = countExerciseIndex(programs[name] || []);
+                  const items = [];
+                  for (const [nodeId, list] of Object.entries(notes)) {
+                    if (!Array.isArray(list) || list.length === 0) continue;
+                    const exNum = exIdx.get(nodeId);
+                    if (exNum === undefined) continue; // nodo non più nel corso: non mostrare
+                    const node = (programs[name] || [])
+                      .flatMap((c) => c.nodes)
+                      .find((n) => n.id === nodeId);
+                    const exName = (node && node.name) || "esercitazione-" + exNum;
+                    for (const text of list) items.push({ exNum, exName, text, nodeId });
+                  }
+                  items.sort((a, b) => a.exNum - b.exNum);
+                  if (items.length === 0) return null;
+                  return (
+                    <div className="prog-notes">
+                      <h4>Annotazioni</h4>
+                      <ul>
+                        {items.map((it, i) => (
+                          <li key={it.nodeId + "-" + i}>
+                            <span className="prog-note-ex">es. {it.exNum} · {it.exName}</span>
+                            <span className="prog-note-text">{it.text}</span>
+                          </li>
+                        ))}
+                      </ul>
+                    </div>
+                  );
+                })()}
               </li>
             );
           })}

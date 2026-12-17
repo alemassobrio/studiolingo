@@ -2,22 +2,27 @@
 <html lang="it">
   <head>
     <meta charset="UTF-8" />
-    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <!-- Viewport “immersivo”: maximum-scale/user-scalable=no disattivano lo zoom
+         (pinch + doppio tap) su Chrome/Android; iOS Safari lo ignora, per questo
+         il CSS (touch-action: manipulation) e zoomGuard.js lo rafforzano a livello
+         di evento. viewport-fit=cover fa fluire l'interfaccia sotto la safe-area
+         (notch / barra home) sfruttando già i env(safe-area-inset-*) esistenti. -->
+    <meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, user-scalable=no, viewport-fit=cover" />
     <title>STUDIOLINGO</title>
     <meta name="description" content="STUDIOLINGO — gamifica i tuoi piani di studio, lavoro e hobby in stile Duolingo" />
     
     <!-- Icone e PWA adattate alla cartella public/icons -->
-    <link rel="icon" type="image/png" href="./icons/favicon-96x96.png" sizes="96x96" />
-    <link rel="icon" type="image/svg+xml" href="./icons/favicon.svg" />
-    <link rel="shortcut icon" href="./icons/favicon.ico" />
-    <link rel="apple-touch-icon" sizes="180x180" href="./icons/apple-touch-icon.png" />
+    <link rel="icon" type="image/png" href="/icons/favicon-96x96.png" sizes="96x96" />
+    <link rel="icon" type="image/svg+xml" href="/icons/favicon.svg" />
+    <link rel="shortcut icon" href="/icons/favicon.ico" />
+    <link rel="apple-touch-icon" sizes="180x180" href="/icons/apple-touch-icon.png" />
     <meta name="apple-mobile-web-app-title" content="STUDIOLINGO" />
     <meta name="apple-mobile-web-app-capable" content="yes" />
     <meta name="theme-color" content="#e8f4f8" />
     <meta name="color-scheme" content="light" />
-    <link rel="manifest" href="./icons/site.webmanifest" />
-    <script type="module" crossorigin src="./assets/index-DC7_0qjo.js"></script>
-    <link rel="stylesheet" crossorigin href="./assets/index-BP0MLqDl.css">
+    <link rel="manifest" href="/icons/site.webmanifest" />
+    <script type="module" crossorigin src="/assets/index-DAcrctZW.js"></script>
+    <link rel="stylesheet" crossorigin href="/assets/index-BiMgkHh6.css">
   </head>
   <body>
     <div id="root"></div>

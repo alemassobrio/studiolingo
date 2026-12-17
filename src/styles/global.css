@@ -344,8 +344,119 @@ h1, h2, h3 {
 
 /* ---------- NODI: dischi morbidi, contatore dentro ---------- */
 .node-row { display: flex; align-items: center; gap: 13px; }
+/* il disco non e' centrato sulla riga (lo spinge il tondo annotazioni
+   a destra): quanto vale lo scarto del suo centro dal centro riga e'
+     esposto come --node-shift per il controspostamento del tondo */
+.node-row { --node-shift: calc(var(--node-size, 78px) * -0.25); }
+
+/* R2/R3: il disco con il nome SOPRA e il tondo "annotazioni" ACCANTO:
+   .node-row resta il contenitore (curva + pill), .node-col impila
+   nome sopra la riga disco+annotazioni. I .node conservano le loro
+   dimensioni e il trattamento colore invariato. Il tondo annotazioni
+   NON segue la curva sinusoidale: resta sulla stessa ascissa X perché
+   il suo margine sinistro compensa lo spostamento laterale (--x). */
+.node-col {
+  display: flex; flex-direction: column;
+  align-items: center;
+  min-width: 0;
+}
+.node-line { display: flex; align-items: center; gap: 13px; position: relative; }
+
+/* nome dell'esercitazione sopra il bottone (R2): SOLO testo, nessun
+   contenitore — niente sfondo, niente box ombra, niente padding: solo
+   il testo, cliccabile per rinominare. È centrato sul DISCO (non sulla
+   colonna disco+tondo): position:absolute con left/right ancorati ai
+   bordi del disco (largo --node-size) e il testo centrato da solo. */
+.node-name {
+  /* ancorato al DISCO (il primo elemento di .node-line): left parte dal
+     bordo sx del disco, la larghezza è quella del disco (--node-size),
+     così text-align:center centrà sul disco. Il bottom:100% lo porta
+     SOPRA il disco (l'altezza del testo + un margine di 6px). */
+  position: absolute;
+  left: 0;
+  bottom: 100%;
+  margin-bottom: 6px;
+  width: var(--node-size, 78px);
+  padding: 0;
+  border: 0;
+  border-radius: 0;
+  font: inherit; font-size: 11.5px; font-weight: 600;
+  color: var(--neu-heading);
+  background: none;
+  cursor: pointer;
+  text-align: center;
+  white-space: nowrap; overflow: hidden; text-overflow: ellipsis;
+}
+/* il feedback del click è solo la leggera opacità: nessun contenitore */
+.node-name:active:not(:disabled) { opacity: 0.55; }
+.node-name:disabled { color: #A1A1AA; cursor: not-allowed; }
+.node-name:focus-visible { outline: 2px solid var(--neu-accent); outline-offset: 2px; }
+
+/* R3: il tondo "annotazioni" accanto al bottone — stile invariato.
+   Il margine sinistro compensa la curva del disco: il tondo segue solo
+   verticalmente e resta sulla stessa ascissa X per tutti i bottoni.
+   Offset = mezza larghezza del disco (variabile --node-size, 68px
+   sotto i 400px) + meta' del tondo (22px) + 2px di scarto; il gap di
+   13px del .node-line è già dentro il 24px. */
+.node-notes {
+  /* R3: il tondo NON deve seguire la curva sinusoidale né spostare il
+     disco. position:absolute → esce dal flusso, così il .node-line
+     contiene SOLO il disco e questo resta centrato sulla riga (la
+     sinusoidale --x muove il disco in modo simmetrico). Il tondo si
+     ancora al bordo destro della riga e, per restare sulla STESSA
+     ascissa X, annulla lo spostamento --x del .node-row con un
+     translate negativo."ancora più a destra": right negativo lo
+     sposta oltre il bordo destro della colonna. */
+  position: absolute;
+  right: calc(-1 * (var(--node-size, 78px) / 2 + 86px));
+  /* il sentiero si sposta in orizzontale con la curva (--x): il tondo
+     resta sulla stessa ascissa X per TUTTI i bottoni, quindi il
+     controspostamento va annullato a sinistra del disco (--x) e in piu'
+     l'offset del disco dal centro della riga (--node-shift), altrimenti
+     i tondi "ballano" insieme alla sinusoidale. */
+  translate: calc((var(--x, 0px) + var(--node-shift, 0px)) * -1) 0;
+  width: 44px; height: 44px;
+  display: flex; align-items: center; justify-content: center;
+  border: 0;
+  border-radius: 50%;
+  cursor: pointer;
+  color: var(--neu-heading);
+  background: var(--neu-btn-grad, linear-gradient(225deg, #f0f0f0, #cacaca));
+  box-shadow: var(--neu-btn-shadow, -8px 8px 14px #676767, 8px -8px 14px #ffffff);
+  transition: box-shadow 150ms ease;
+}
+.node-notes svg { width: 20px; height: 20px; }
+/* sul tondo bloccato il simbolo è BIANCO: stacca dal grigio del
+   tondo senza bisogno di alcun contorno — nessun filtro (il
+   drop-shadow a 0px creava un alone sfocato sul tratto). */
+.node-notes:disabled svg { color: #FFFFFF; }
+.node-notes:disabled svg path { stroke: currentColor; stroke-width: 2.3; }
+.node-notes:active:not(:disabled) { box-shadow: var(--neu-btn-pressed, inset -8px 8px 14px #676767, inset 8px -8px 14px #ffffff); }
+/* il tondo bloccato resta GRIGIO CHIARO come tutti gli altri (nessun
+   colore nuovo sul bottone): cambia solo il colore del SIMBOLO,
+   gestito dalle regole svg sopra. */
+.node-notes:disabled { cursor: not-allowed; }
+/* tondo "annotazioni" CON note salvate (nodo sbloccato): il giallo
+   riguarda SOLO il simbolo del documento (icona), l'ombreggiatura
+   del tondo resta neutra come tutti gli altri bottoni. Tratto
+   pieno e nitido: nessun filtro, niente alone sfocato. */
+.node-notes.has-notes:not(:disabled) svg {
+  color: #F0DFA4;
+}
+.node-notes.has-notes:not(:disabled) svg path {
+  stroke: currentColor;
+  stroke-width: 2.4;
+}
+.node-notes:focus-visible { outline: 3px solid var(--neu-accent); outline-offset: 3px; }
 
 .node {
+  /* R1/R3: la grandezza del disco è esposta come variabile (--node-size):
+     serve ai LED (raggio di posizionamento lungo il cerchio) e al margine
+     compensativo del tondo "annotazioni" — entrambi ricalcolati sotto i
+     400px nella media query dedicata.
+     position: relative è NECESSARIO: i LED (.leds) si ancorano al centro
+     del bottone con left/top 50% e ruotano/traslano da lì. */
+  position: relative;
   width: var(--node-size, 78px); height: var(--node-size, 78px); border-radius: 50%;
   display: flex; align-items: center; justify-content: center;
   font-weight: 700; font-size: var(--node-font, 16.5px); letter-spacing: 0.4px;
@@ -386,6 +497,63 @@ h1, h2, h3 {
   background: linear-gradient(225deg, var(--node-c), var(--node-d));
   box-shadow: inset -8px 8px 14px var(--node-sh),
               inset 8px -8px 14px var(--node-l);
+}
+
+/* ---------- R1: LED REALISTICI in basso lungo il cerchio ----------
+   Piccolissime lucine (5px) posizionate sul bordo inferiore del disco,
+   distribuite lungo il cerchio (translate: rotate + traslate del raggio).
+   Stato: SPENTI se la lezione non è iniziata (grigio opaco), BIANCHI a
+   luce mentre si progredisce, VERDI al livello massimo (glow pieno). */
+.leds {
+  position: absolute;
+  left: 50%; top: 50%;
+  width: 0; height: 0;
+  pointer-events: none;
+}
+/* la posizione di ogni LED è un inline style da PathNode: il LED ruota
+   dell'angolo i e viene traslato del raggio --led-r dal centro del
+   bottone (il "left/top 50%" del contenitore .leds è già al centro) */
+.led {
+  position: absolute;
+  width: var(--led-size, 5px); height: var(--led-size, 5px);
+  border-radius: 50%;
+  /* corpo traslucido: sfera con luce in alto a sinistra */
+  background: radial-gradient(circle at 34% 30%, #9BA1A8, #6E747B 62%, #565C63);
+  box-shadow:
+    inset -0.5px 0.8px 1px rgba(0, 0, 0, 0.35),
+    inset 0.5px -0.5px 0.8px rgba(255, 255, 255, 0.18);
+  transition: background 260ms ease, box-shadow 260ms ease;
+}
+/* riflesso a vetro: puntino di luce fisso in alto a sinistra */
+.led::before {
+  content: "";
+  position: absolute;
+  top: 0.5px; left: 0.8px;
+  width: 2px; height: 1.2px;
+  border-radius: 50%;
+  background: rgba(255, 255, 255, 0.75);
+  filter: blur(0.3px);
+}
+/* accesa BIANCA: la lezione è iniziata ma non è ancora al massimo —
+   sfera chiara + alone bianco */
+.led.on.white {
+  background: radial-gradient(circle at 34% 30%, #FFFFFF, #F2F4F6 55%, #C9CDD2);
+  box-shadow:
+    0 0 3px 1px rgba(255, 255, 255, 0.9),
+    0 0 7px 2px rgba(255, 255, 255, 0.5),
+    0 1px 3px rgba(120, 120, 120, 0.3),
+    inset -0.5px 0.8px 1px rgba(0, 0, 0, 0.12),
+    inset 0.5px -0.5px 0.8px rgba(255, 255, 255, 0.7);
+}
+/* accesa VERDE: nodo completo al livello massimo */
+.led.on.done {
+  background: radial-gradient(circle at 34% 30%, #C8FFD9, #52E07F 48%, #1FA84F);
+  box-shadow:
+    0 0 3px 1px rgba(82, 224, 127, 0.9),
+    0 0 8px 2.5px rgba(82, 224, 127, 0.5),
+    0 1px 3px rgba(31, 168, 79, 0.35),
+    inset -0.5px 0.8px 1px rgba(0, 90, 40, 0.35),
+    inset 0.5px -0.5px 0.8px rgba(255, 255, 255, 0.6);
 }
 
 /* pillola piccola (SWITCH!, ecc.) */
@@ -539,7 +707,15 @@ h1, h2, h3 {
   box-shadow: var(--neu-raised-sm);
   color: #fff;
 }
-.mark.goal svg { width: 13px; height: 13px; display: block; }
+/* contorno del regalino: tinta scura ad alto contrasto + alone chiaro
+   per staccarlo dal rosa, tratto leggermente più spesso */
+.mark.goal svg {
+  width: 14px; height: 14px; display: block;
+  color: #3b3352;
+  filter: drop-shadow(0 0 1px rgba(255, 255, 255, 0.95))
+          drop-shadow(0 1px 1px rgba(0, 0, 0, 0.18));
+}
+.mark.goal svg * { stroke-width: 2.2; }
 /* movimenti ridotti: la barra si aggiorna senza curva elastica */
 @media (prefers-reduced-motion: reduce) {
   .status-fill, .mark.knob { transition: width 200ms linear, left 200ms linear; }
@@ -897,6 +1073,72 @@ h1, h2, h3 {
 .popup-close:focus-visible { outline: 3px solid var(--neu-accent); outline-offset: 3px; }
 .popup-sub { margin: 0 0 14px; font-size: 12.5px; line-height: 1.5; }
 
+/* ---------- R2: TITOLO RINOMINABILE NEL POPUP STUDIO ----------
+   Il nome del bottone vive in un div INCASSATO (come gli altri campi
+   "rientrati" della app): la larghezza segue il testo (fit-content),
+   se supera la card il testo va a capo (white-space: normal).
+   Click → diventa un campo di testo per rinominare. */
+.node-name-head { margin-bottom: 12px; }
+.node-name-title {
+  display: block;
+  width: fit-content;
+  max-width: 100%;
+  margin: 0;
+  padding: 9px 14px;
+  border: 0;
+  border-radius: 1rem;
+  font: inherit; font-weight: 700; font-size: 16px;
+  color: var(--neu-heading);
+  background: var(--neu-base);
+  box-shadow: var(--neu-inset-sm);
+  text-align: left;
+  white-space: normal;      /* il testo lungo va a capo */
+  overflow-wrap: break-word;
+  cursor: text;
+}
+.node-name-title:focus-visible { outline: 3px solid var(--neu-accent); outline-offset: 2px; }
+.node-name-input {
+  width: 100%;
+  margin-bottom: 0;
+  font-weight: 700; font-size: 16px;
+}
+
+/* ---------- R3: CARD ANNOTAZIONI (NotePopup) ---------- */
+.notes-popup { max-height: 78vh; overflow-y: auto; }
+.node-name-sub {
+  margin: 0 0 10px;
+  font-size: 11px; font-weight: 700;
+  letter-spacing: 0.6px; text-transform: uppercase;
+  color: var(--neu-text);
+  word-break: break-word;
+}
+.notes-input { margin-bottom: 12px; }
+.notes-list {
+  list-style: none;
+  margin: 0 0 10px; padding: 0;
+  display: flex; flex-direction: column; gap: 8px;
+  max-height: 30vh; overflow-y: auto;
+}
+.notes-list li {
+  display: flex; align-items: flex-start; gap: 9px;
+  border-radius: 0.9rem;
+  padding: 9px 12px;
+  font-size: 13px; line-height: 1.45;
+  color: var(--neu-heading);
+  background: var(--neu-base);
+  box-shadow: var(--neu-inset-sm);
+  overflow-wrap: anywhere;
+}
+.note-bullet {
+  flex: none;
+  width: 8px; height: 8px;
+  margin-top: 5px;
+  border-radius: 50%;
+  background: var(--neu-accent);
+  box-shadow: 0 0 4px rgba(123, 104, 238, 0.6);
+}
+.notes-hint { margin-top: 4px; }
+
 /* pallino chip: cerchio raised di base (in .mini dentro i chip dei nodi) */
 .candy-dot {
   flex: none;
@@ -1019,7 +1261,13 @@ h1, h2, h3 {
 @media (max-width: 400px) {
   .node-row { translate: calc(var(--x, 0px) * 0.65) 0; }
   .chapter { translate: calc(var(--x, 0px) * 0.65) 0; }
-  .node { width: 68px; height: 68px; font-size: 15px; }
+  .node { --node-size: 68px; width: var(--node-size, 78px); height: var(--node-size, 78px); font-size: 15px; }
+  /* LED più piccoli anche sotto i 400px: il raggio di posizionamento
+     (--led-r) è un calc da PathNode, così segue il disco */
+  .led { --led-size: 4px; }
+  .node-notes { width: 40px; height: 40px; right: calc(-1 * (var(--node-size, 68px) / 2 + 66px)); }
+  .node-notes svg { width: 18px; height: 18px; }
+  .node-name { max-width: 180px; margin-left: 13px; }
   .wordmark { font-size: 15px; }
   .reset { width: 40px; height: 40px; }
   .path-tools { gap: 6px; }
@@ -1558,5 +1806,31 @@ button, a, input, select, textarea, label, [role="button"] {
   flex: none;
 }
 .pie-legend-text { flex: 1; }
+
+/* ---------- R4: ANNOTAZIONI NELLA CARD CORSO (Grafici e progressi) ----------
+   Sotto alle informazioni già presenti: elenco in ordine cronologico
+   per numero di esercizio. Ogni voce è un div "incassato" come gli
+   altri campi dell'app, con l'etichetta "es. N · nome" sopra. */
+.prog-notes { margin-top: 16px; }
+.prog-notes h4 {
+  margin: 0 0 8px;
+  font-size: 12px; font-weight: 700;
+  letter-spacing: 0.8px; text-transform: uppercase;
+  color: var(--neu-heading);
+}
+.prog-notes ul { list-style: none; margin: 0; padding: 0; display: flex; flex-direction: column; gap: 8px; }
+.prog-notes li {
+  border-radius: 0.9rem;
+  padding: 8px 12px;
+  box-shadow: var(--neu-inset-sm);
+}
+.prog-note-ex {
+  display: block;
+  margin-bottom: 2px;
+  font-size: 10px; font-weight: 700;
+  letter-spacing: 0.6px; text-transform: uppercase;
+  color: var(--neu-text);
+}
+.prog-note-text { font-size: 13px; line-height: 1.45; color: var(--neu-heading); word-break: break-word; }
 .pie-legend-text strong { color: var(--neu-heading); font-size: 14px; }
 .pie-legend-pct { font-weight: 700; color: var(--neu-heading); font-size: 12.5px; }
