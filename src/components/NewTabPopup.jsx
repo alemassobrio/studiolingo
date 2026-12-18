@@ -26,7 +26,7 @@ export function NewTabPopup({ nameTaken = [], onCreate, onClose }) {
         </div>
         <p className="popup-sub">
           Dai un nome alla nuova tab: il corso nasce vuoto e ci metti
-          dentro capitoli e bottoni come gli altri.
+          dentro capitoli e lezioni come gli altri.
         </p>
 
         <label className="cp-label" htmlFor="tab-name">Nome del corso</label>

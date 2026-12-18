@@ -1,4 +1,4 @@
-import { useMemo, useRef, useState } from "react";
+import { useEffect, useMemo, useRef, useState } from "react";
 import Modal from "./Modal";
 import { nodeMax, stepColor } from "./nodeColors";
 import TopicChecklist from "./TopicChecklist";
@@ -116,6 +116,7 @@ export default function CourseManageModal({
   const [addingTo, setAddingTo] = useState(null); // chapterId con form "aggiungi lezione" aperto
   const [newKind, setNewKind] = useState("teoria");
   const [newSteps, setNewSteps] = useState(1);
+  const [newName, setNewName] = useState(""); // nome opzionale della lezione
   const [confirming, setConfirming] = useState(null); // { type: 'course'|'chapter'|'node', id }
   // trascinamento con Pointer Events (funziona con mouse E dito/tocco):
   // drag = { chapterId, index, x, y } — x/y sono le coordinate del puntatore
@@ -222,7 +223,15 @@ export default function CourseManageModal({
   const chMovedRef = useRef(false);
   const chPointerStart = useRef(null);
 
-  // trova la riga lezione / zona capitolo sotto un punto dello schermo
+  // trova la riga lezione / zona capitolo sotto un punto dello schermo.
+  // L'indice RESTITUITO è "dove va inserita la lezione trascinata", già
+  // corretto per la rimozione.
+  // Regola del MIDPOINT (non della direzione del dito): si inserisce SOPRA
+  // la riga bersaglio se il dito è nella sua metà superiore, SOTTO se è nella
+  // metà inferiore. La direzione del dito non funziona: il primo movimento
+  // (quello che decide l'indice) parte ancora sulla riga di partenza, e lì
+  // "sopra/sotto" non è definibile — così la lezione saltava di una posizione.
+  // Ritorna `before` perché il hint si disegni sopra la riga quando serve.
   const hitTarget = (x, y) => {
     const el = document.elementFromPoint(x, y);
     if (!el) return null;
@@ -232,17 +241,38 @@ export default function CourseManageModal({
       if (!chapter) return null;
       const nodes = [...chapter.querySelectorAll(".cm-lesson")];
       const index = nodes.indexOf(lesson);
-      return index === -1 ? null : { chapterId: chapter.dataset.chapterId, index };
+      if (index === -1) return null;
+      const box = lesson.getBoundingClientRect();
+      const before = y < box.top + box.height / 2;
+      const start = pointerStart.current;
+      // l'indice è relativo alla lista COM'È (con la lezione trascinata
+      // dentro): quando si scende (before=false) e la lezione è prima della
+      // riga bersaglio, togliene 1 perché relocateNode lavora sulla lista
+      // già privata della lezione. Salendo l'indice è già quello di inserimento.
+      const sameChapter = start && chapter.dataset.chapterId === start.chapterId;
+      const shifting = !before && sameChapter && start.index < index;
+      let idx = shifting ? index - 1 : index;
+      // caso limite: scendendo, se la riga bersaglio è quella subito dopo la
+      // partenza l'indice coincide con la posizione corrente → la lezione
+      // "non si muove". In quel caso si sposta di una posizione in più.
+      if (!before && sameChapter && idx === start.index) idx = start.index + 1;
+      return {
+        chapterId: chapter.dataset.chapterId,
+        index: idx,
+        before,
+      };
     }
     const chap = el.closest(".cm-chapter");
     if (chap) {
       const nodes = [...chap.querySelectorAll(".cm-lesson")];
-      return { chapterId: chap.dataset.chapterId, index: nodes.length };
+      return { chapterId: chap.dataset.chapterId, index: nodes.length, before: false };
     }
     return null;
   };
 
   // ---- inizio trascinamento dalla maniglia ⠿ (pointerdown) ----
+  // registra la posizione di partenza del dito: serve a hitTarget per capire
+  // se si sta salendo o scendendo (l'indice di inserimento cambia).
   const onGripPointerDown = (e, chapterId, index) => {
     if (e.button !== undefined && e.button !== 0) return; // solo tasto primario
     pointerStart.current = { x: e.clientX, y: e.clientY, chapterId, index };
@@ -262,6 +292,10 @@ export default function CourseManageModal({
       movedRef.current = true;
       setDragging(d);
       document.body.style.userSelect = "none";
+      // blocca lo scroll della pagina (e dei contenitori scrollabili) per
+      // tutta la durata del drag: senza, il dito che scivola dalla maniglia
+      // fa scrollare il contenitore sotto durante il trascinamento
+      document.body.classList.add("cm-dragging");
     }
     const d = { ...dragRef.current, x: e.clientX, y: e.clientY };
     dragRef.current = d;
@@ -282,11 +316,29 @@ export default function CourseManageModal({
     dragRef.current = null;
     dropHintRef.current = null;
     document.body.style.userSelect = "";
+    document.body.classList.remove("cm-dragging");
     setDragging(null);
     setDropHint(null);
     if (hint) relocateNode(d, hint.chapterId, hint.index);
     else onToast("Trascinamento annullato", "La lezione è rimasta dov'era.");
   };
+
+  // FALLBACK JS: blocca lo SCROLL DEL CONTENITORE (.modal-body) mentre si
+  // trascina. Il CSS touch-action da solo non basta: il browser decide il
+  // gesture nel primo movimento, e il dito in quel momento è già fuori dalla
+  // maniglia (dove touch-action: none vale) → lo scroll di .modal-body parte.
+  // Su mobile il gesto si annulla SOLO da un touchmove non-passive: è l'unico
+  // punto in cui preventDefault() blocca davvero lo scroll (il pointermove no).
+  // Listener sul documento in captura: arriva comunque anche se la maniglia
+  // ha catturato il puntatore.
+  useEffect(() => {
+    const onDocTouchMove = (e) => {
+      if (!document.body.classList.contains("cm-dragging")) return;
+      e.preventDefault();
+    };
+    document.addEventListener("touchmove", onDocTouchMove, { capture: true, passive: false });
+    return () => document.removeEventListener("touchmove", onDocTouchMove, { capture: true });
+  }, []);
 
   const totals = useMemo(() => {
     let done = 0;
@@ -350,6 +402,9 @@ export default function CourseManageModal({
       chMovedRef.current = true;
       setChDragging(chDragRef.current);
       document.body.style.userSelect = "none";
+      // blocca lo scroll dei contenitori durante il drag del capitolo
+      // (stessa protezione del drag delle lezioni, sotto)
+      document.body.classList.add("cm-dragging");
     }
     chDragRef.current = { ...chDragRef.current, x: e.clientX, y: e.clientY };
     setChDragging(chDragRef.current);
@@ -375,6 +430,7 @@ export default function CourseManageModal({
     chDragRef.current = null;
     chDropHintRef.current = null;
     document.body.style.userSelect = "";
+    document.body.classList.remove("cm-dragging");
     setChDragging(null);
     setChDropHint(null);
     // to può valere chapters.length (drop "sotto l'ultimo"): moveChapterTo
@@ -389,19 +445,23 @@ export default function CourseManageModal({
   };
 
   // --- mutazioni sulle lezioni -----------------------------------------
+  // Il nome è OPZIONALE: vuoto → il sentiero mostra il default
+  // ("teoria" / "esercitazione-<n>" di App.jsx).
   const addNode = (chapterId) => {
     const id = nextNodeId();
+    const clean = newName.trim();
+    const node = { id, nodeKind: newKind, steps: newSteps };
+    if (clean) node.name = clean;
     mapChapters((prev) =>
       prev.map((c) =>
-        c.id === chapterId
-          ? { ...c, nodes: [...c.nodes, { id, nodeKind: newKind, steps: newSteps }] }
-          : c
+        c.id === chapterId ? { ...c, nodes: [...c.nodes, node] } : c
       )
     );
     setAddingTo(null);
     setNewKind("teoria");
     setNewSteps(1);
-    onToast("Lezione aggiunta", newKind === "teoria" ? "Nuovo blocco di teoria nel capitolo." : "Nuova esercitazione nel capitolo.");
+    setNewName("");
+    onToast("Lezione aggiunta", clean ? "\u201C" + clean + "\u201D è nel capitolo." : newKind === "teoria" ? "Nuovo blocco di teoria nel capitolo." : "Nuova esercitazione nel capitolo.");
   };
 
   const setNodeSteps = (chapterId, nodeId, delta) => {
@@ -452,11 +512,9 @@ export default function CourseManageModal({
       return without.map((c) => {
         if (c.id !== toChapterId) return c;
         const nodes = [...c.nodes];
-        // toIndex è la posizione NELLA LISTA ORIGINARIA (con la lezione
-        // trascinata dentro): inserendo lì, nella lista già privata della
-        // lezione, le lezioni in mezzo si alzano di 1 da sole — la lezione
-        // "prende il posto" di quella bersaglio. Nessun -1: era quello
-        // che rotolava l'ordine nei drop verso il basso.
+        // toIndex è già la posizione DI INSERIMENTO nella lista SENZA la
+        // lezione trascinata: hitTarget la corregge quando il drop è verso
+        // l'alto (indice della riga bersaglio - 1). Qui non va toccato.
         const at = Math.max(0, Math.min(toIndex, nodes.length));
         nodes.splice(at, 0, node);
         return { ...c, nodes };
@@ -655,6 +713,10 @@ export default function CourseManageModal({
                         const done = cur >= max;
                         const hintHere =
                           dropHint?.chapterId === chapter.id && dropHint.index === ni;
+                        // quando si trascina verso l'ALTO l'indice è già quello
+                        // di inserimento: il tratteggio va sopra la riga, non
+                        // sulla riga (altrimenti il hint sembra "restare fermo")
+                        const hintAbove = hintHere && dropHint.before;
                         return (
                           <li
                             key={node.id}
@@ -663,7 +725,8 @@ export default function CourseManageModal({
                               (teoria ? " teoria" : " esercizio") +
                               (done ? " done" : "") +
                               (dragging?.chapterId === chapter.id && dragging.index === ni ? " dragging" : "") +
-                              (hintHere ? " hint" : "")
+                              (hintHere ? " hint" : "") +
+                              (hintAbove ? " hint-above" : "")
                             }
                           >
                             <span
@@ -695,7 +758,7 @@ export default function CourseManageModal({
                               {done ? "✓" : ""}
                             </button>
                             <span className="cm-lesson-text">
-                              <strong>{teoria ? "Teoria" : "Esercizio"}</strong>
+                              <strong>{node.name || (teoria ? "Teoria" : "Esercizio")}</strong>
                               <span className="sr-only">{max} step{done ? ", completata" : ""}</span>
                             </span>
                             {/* stepper frammentazione: a DESTRA della card, comodi da dito */}
@@ -722,6 +785,16 @@ export default function CourseManageModal({
                   {/* form "aggiungi lezione" del capitolo */}
                   {addingTo === chapter.id ? (
                     <div className="cm-add-form">
+                      {/* nome OPZIONALE: se vuoto resta il default "teoria" / "esercitazione-<n>" */}
+                      <input
+                        className="popup-input cm-name-input"
+                        type="text"
+                        value={newName}
+                        maxLength={40}
+                        placeholder={newKind === "teoria" ? "Nome (facoltativo) — es. La teoria dei limiti" : "Nome (facoltativo) — es. Esercizi sulle derivate"}
+                        aria-label="Nome della lezione (facoltativo)"
+                        onChange={(e) => setNewName(e.target.value)}
+                      />
                       <div className="cm-kind" role="radiogroup" aria-label="Tipo di lezione">
                         <button type="button" role="radio" aria-checked={newKind === "teoria"} className={"cm-btn" + (newKind === "teoria" ? " primary" : "")} onClick={() => { setNewKind("teoria"); setNewSteps(1); }}>Teoria</button>
                         <button type="button" role="radio" aria-checked={newKind === "esercizio"} className={"cm-btn" + (newKind === "esercizio" ? " primary" : "")} onClick={() => { setNewKind("esercizio"); setNewSteps(3); }}>Esercizio</button>
@@ -741,7 +814,7 @@ export default function CourseManageModal({
                         })}
                       </div>
                       <button type="button" className="cm-btn primary" onClick={() => addNode(chapter.id)}>Aggiungi</button>
-                      <button type="button" className="cm-btn" onClick={() => setAddingTo(null)}>Annulla</button>
+                      <button type="button" className="cm-btn" onClick={() => { setAddingTo(null); setNewName(""); }}>Annulla</button>
                     </div>
                   ) : (
                     <button type="button" className="cm-btn add" onClick={() => setAddingTo(chapter.id)}>

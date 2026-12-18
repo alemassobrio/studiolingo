@@ -267,7 +267,7 @@ export default function WishlistSection({
                       <CourseChips goal={goal} valid={courseNames} />
                       {pending > 0 && st !== "redeemed" ? (
                         <span className="wl-chip wl-chip-pending">
-                          {pending} lezione{pending > 1 ? "i" : ""} da riscattare
+                          {pending} {pending === 1 ? "lezione" : "lezioni"} da riscattare
                         </span>
                       ) : null}
                     </div>
@@ -336,24 +336,45 @@ export default function WishlistSection({
             Breve termine
           </button>
         </div>
-        <p className="wl-hint">Associa uno o più corsi (opzionale):</p>
+        <p className="wl-hint">
+          {courseNames.length === 0
+            ? "Nessun corso nell'app: crea un corso prima di associare gli obiettivi."
+            : "Associa uno o più corsi (opzionale):"}
+        </p>
+        {courseNames.length > 0 && (
         <div className="wl-courses">
           {courseNames.map((name) => {
             const taken = type === "long" && courseHasLongTerm(name, goals);
             const checked = selected.includes(name) || taken;
             return (
-              <label key={name} className={"wl-course" + (taken ? " taken" : "")} title={taken ? "Questo corso ha già il suo premio a lungo termine" : undefined}>
+              <label
+                key={name}
+                className={"wl-course" + (taken ? " taken" : "")}
+                title={
+                  taken
+                    ? "Questo corso ha già il suo premio a lungo termine: un corso può averne uno solo."
+                    : undefined
+                }
+              >
                 <input
                   type="checkbox"
                   checked={checked}
                   disabled={taken}
+                  aria-describedby={taken ? "wl-taken-note" : undefined}
                   onChange={() => toggleCourse(name)}
                 />
                 <span>{name}</span>
               </label>
             );
           })}
+          {type === "long" && longGoals.some((g) => g.courseIds.length > 0) && (
+            /* microcopy: perché alcuni corsi sono grigi */
+            <p className="wl-hint wl-hint-small" id="wl-taken-note">
+              I corsi grigi hanno già un premio a lungo termine: ogni corso ne può avere uno solo.
+            </p>
+          )}
         </div>
+        )}
         <div className="popup-actions">
           <button type="submit" className="popup-save j-bubble">Aggiungi</button>
         </div>

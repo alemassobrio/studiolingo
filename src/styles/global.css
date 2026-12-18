@@ -575,6 +575,51 @@ h1, h2, h3 {
   min-height: 4.5rem;
   font-size: 13.5px; letter-spacing: 1.2px; text-transform: uppercase;
 }
+/* premio non ancora assegnato (o già riscosso): il bottone resta
+   GRIGIO e INCISO, senza promettere un errore al click */
+.path-cta.gift-locked,
+.path-cta.gift-locked:active {
+  color: #A1A1AA;
+  background: var(--neu-base);
+  box-shadow: var(--neu-inset-sm);
+  cursor: not-allowed;
+}
+
+/* ---------- HOME SENZA CORSI (stato vuoto) ----------
+   Dopo "Elimina tutto" l'ultimo corso sparisce: la Home non resta
+   un foglio bianco — icona, spiegazione e UN'azione sola. */
+.home-empty {
+  display: flex; flex-direction: column; align-items: center;
+  gap: 12px;
+  padding: 28px 18px 20px;
+  text-align: center;
+}
+.home-empty-icon {
+  display: flex; align-items: center; justify-content: center;
+  width: 74px; height: 74px;
+  border-radius: 50%;
+  color: var(--neu-text);
+  background: var(--neu-base);
+  box-shadow: var(--neu-raised-sm);
+}
+.home-empty-icon svg { width: 32px; height: 32px; }
+.home-empty h2 {
+  margin: 4px 0 0;
+  font-size: 17px;
+  color: var(--neu-heading);
+}
+.home-empty p {
+  margin: 0;
+  max-width: 34ch;
+  font-size: 13px;
+  line-height: 1.5;
+  color: var(--neu-text);
+}
+.home-empty .path-cta { margin-top: 6px; padding: 14px 26px; min-height: 3.6rem; }
+
+/* RESET arma la doppia pressione: stesso linguaggio del cestino */
+.reset.j-armed { color: var(--neu-accent); }
+.reset.j-armed:active { box-shadow: var(--neu-btn-pressed); }
 
 /* ============================================================
    [INSET / DEBOSSED] — CARD DI COMPLETAMENTO PERCORSO
@@ -734,22 +779,27 @@ h1, h2, h3 {
 }
 
 /* ---------- BOTTOM NAV ---------- */
+/* Barra di sole icone: senza l'etichetta sotto il disco la voce si
+   abbassa, per questo il padding verticale e' piu' generoso e l'area
+   cliccabile resta comoda da premere col pollice (18 + 22 di icona
+   + 18 = 58px di altezza, ben sopra i 44px minimi). */
 .bottomnav {
   flex: none;
   display: grid; grid-template-columns: repeat(5, 1fr);
   gap: 6px;
-  padding: 10px 8px calc(10px + env(safe-area-inset-bottom));
+  padding: 18px 8px calc(18px + env(safe-area-inset-bottom));
   box-shadow: 0 -8px 16px -12px var(--neu-dark);
 }
 /* ---------- BOTTOM NAV SOLO SIMBOLI ----------
    Nessuna scritta: ogni voce e' solo l'icona SVG (tratto uniforme
    stroke-width 1.8, punte e angoli arrotondati). Il nome della voce
-   resta accessibile via aria-label/title sul bottone. Le voci restano
+   resta accessibile via aria-label/title sul bottone, per questo qui non
+   c'e' nessuna regola per un testo sotto l'icona. Le voci restano
    piatte; solo la attiva e' accentata (viola). */
 .nav-item {
   display: flex; align-items: center; justify-content: center;
   background: none; border: 0; cursor: pointer;
-  padding: 12px 2px;
+  padding: 18px 2px;
   color: var(--neu-text);
   transition: color 150ms ease;
 }
@@ -1335,7 +1385,7 @@ h1, h2, h3 {
   border-radius: 50%; background: var(--neu-btn-grad);
   box-shadow: var(--neu-raised-sm); color: var(--neu-text); font-size: 13px;
 }
-.modal-body { padding: 6px 14px 14px; overflow-y: auto; }
+.modal-body { padding: 6px 14px 14px; overflow-y: auto; overscroll-behavior: contain; }
 @media (prefers-reduced-motion: reduce) {
   .modal-backdrop, .modal-card { animation: none; }
 }
@@ -1389,8 +1439,23 @@ h1, h2, h3 {
 }
 .cm-lesson.dragging { opacity: .5; }
 .cm-lesson.hint { outline: 2px dashed var(--neu-accent); outline-offset: 2px; }
+/* drag verso l'ALTO: l'indice è quello di inserimento, quindi il hint va
+   sopra la riga bersaglio (altrimenti sembra che nulla stia succedendo) */
+.cm-lesson.hint-above { outline: none; border-top: 3px dashed var(--neu-accent); }
 .cm-lesson.done .cm-check { background: #cdeccb; }
+/* touch-action: none è già qui (lo scroll della pagina non parte dal dito
+   sulla maniglia). Ma il dito SCIVIA via dalla maniglia durante il drag:
+   allora lo scroll riprende dal contenitore sotto (es. .modal-body), e su
+   smartphone la pagina scorre mentre si trascina. Lo blocca anche lì — solo
+   mentre il drag è attivo, via la classe .cm-dragging sul body. */
 .cm-grip { color: var(--neu-text); cursor: grab; font-size: 17px; padding: 10px 6px; margin: -8px -4px; touch-action: none; /* niente scroll della pagina mentre si trascina */ user-select: none; -webkit-user-select: none; }
+/* NB: qui NON si mette "body.cm-dragging .modal-body { touch-action: none }".
+   La modale blocca lo scroll del body (Modal.jsx: overflow hidden), quindi la
+   pagina che scorre è .modal-body: disabilitarne il touch-action anche solo
+   per un attimo lo renderebbe non scrollabile col dito. Lo scroll durante il
+   drag si blocca da JS, con un listener touchmove non-passive su .modal-body
+   (vedi CourseManageModal.jsx) — il CSS touch-action da solo non basta: il
+   browser ha già deciso il gesture quando il dito si sposta dalla maniglia. */
 .cm-grip:active { cursor: grabbing; }
 /* fantasma che segue il puntatore durante il trascinamento */
 .cm-drag-ghost {
@@ -1424,6 +1489,8 @@ h1, h2, h3 {
 .cm-step-btn:focus-visible { outline: 2px solid var(--neu-accent); outline-offset: 2px; }
 .cm-del { flex: none; }
 .cm-add-form { display: flex; flex-wrap: wrap; align-items: center; gap: 8px; margin-top: 8px; }
+/* nome opzionale della lezione: riga propia sopra tipo e step */
+.cm-name-input { flex: 1 1 100%; }
 .cm-kind { display: inline-flex; gap: 6px; }
 
 .cm-confirm { display: flex; align-items: center; flex-wrap: wrap; gap: 6px; width: 100%; font-size: 12px; color: var(--neu-heading); padding: 4px 0; }
@@ -1868,6 +1935,9 @@ button, a, input, select, textarea, label, [role="button"] {
 
 .wl-title { margin: 0 0 2px; font-size: 16px; color: var(--neu-heading); }
 .wl-hint { margin: 0 0 12px; font-size: 12px; line-height: 1.45; color: var(--neu-text); }
+/* variante piccola: note di contesto sotto un gruppo (es. "i corsi
+   grigi hanno già un premio a lungo termine") */
+.wl-hint-small { margin: 8px 0 0; font-size: 11.5px; opacity: .85; }
 .wl-none { margin: 0; font-size: 12.5px; color: var(--neu-text); }
 
 .wl-list { list-style: none; margin: 0; padding: 0; display: flex; flex-direction: column; gap: 12px; }

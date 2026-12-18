@@ -5,6 +5,11 @@
  * con aria-label e title sulla voce (il nome resta accessibile a screen
  * reader e tooltip). Il click chiama onSelect(label): funzionano Home,
  * Management Progetti e Impostazioni.
+ * NELLA BARRA NON C'E' ALCUN TESTO VISIBILE: solo l'icona. Il nome della
+ * voce resta leggibile in tre modi: aria-label (screen reader e tastiera),
+ * title (tooltip al puntatore) e abbr con il nome per esteso (tooltip
+ * quando il bottone non ha un title perche' l'icona ha un nome accessibile).
+ * L'icona e' aria-hidden: lo screen reader legge solo l'aria-label.
  */
 /* Icone SVG inline a tratto uniforme (stile neumorfico): stroke 1.8,
    terminazioni e angoli arrotondati, 20×20. Decorative: il nome della
@@ -69,7 +74,7 @@ export default function BottomNav({ active = "Home", onSelect }) {
             title={label}
             onClick={onSelect ? () => onSelect(label) : undefined}
           >
-            <span className="nav-icon">{icon}</span>
+            <span className="nav-icon" aria-hidden="true">{icon}</span>
           </button>
         );
       })}

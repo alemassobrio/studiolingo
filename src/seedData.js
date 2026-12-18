@@ -55,3 +55,72 @@ export const SEED_PROGRAMS = {
 export const SEED_LEVELS = { "t-n1": 1, "t-n2": 2 };
 
 export const SEED_ACTIVE_TAB = "Test";
+
+/* ============================================================
+   WISHLIST DEL SEED — obiettivi di esempio per provare l'app.
+   "Ripristina schede Test" li installa nella wishlist, per
+   lasciare attivabili tutte le meccaniche della sezione:
+
+     1. long · Test          → premio riscattato (sola lettura)
+     2. short · Test         → riscatti disponibili ORA
+                               (il livello iniziale completa t-n1)
+     3. short · Test         → già riscattato per t-n1, ma resta
+                               un'apertura (stato "misto")
+     4. long · Test + Chimica→ premio ancora BLOCCATO
+     5. short · senza corso  → orfano: nessun corso associato
+
+   Gli id sono stabili ("wl-g1"…): ripristinando due volte non si
+   duplicano, e collidono con gli id runtime ("goal-<n>") solo se
+   il seed stesso li avesse generati.
+   NB: l'id del premio long-term di Test è ciò che attiva il
+   bottone "Ricompensa" del sentiero di Test.
+   ============================================================ */
+
+const seedGoals = (list) => structuredClone(list);
+
+export const SEED_WISHLIST = [
+  {
+    id: "wl-g1",
+    text: "Una settimana in spiaggia",
+    type: "long",
+    courseIds: ["Test"],
+    redeemedLessons: [],
+    redeemedAt: "2026-01-12T09:30:00.000Z",
+  },
+  {
+    id: "wl-g2",
+    text: "Un Caffè al Bar dell'angolo",
+    type: "short",
+    courseIds: ["Test"],
+    redeemedLessons: [],
+    redeemedAt: null,
+  },
+  {
+    id: "wl-g3",
+    text: "Una partita a calcetto",
+    type: "short",
+    courseIds: ["Test"],
+    redeemedLessons: ["t-n1"],
+    redeemedAt: "2026-02-03T18:00:00.000Z",
+  },
+  {
+    id: "wl-g4",
+    text: "Il corso di chitarra che sognavi",
+    type: "long",
+    courseIds: ["Test", "Chimica"],
+    redeemedLessons: [],
+    redeemedAt: null,
+  },
+  {
+    id: "wl-g5",
+    text: "Una sera libre senza impegno",
+    type: "short",
+    courseIds: [],
+    redeemedLessons: [],
+    redeemedAt: null,
+  },
+];
+
+// la wishlist del seed, pronta all'uso (clonata: i goal dell'app
+// vengono modificati in-place dai riscatti)
+export const seedWishlistGoals = () => seedGoals(SEED_WISHLIST);

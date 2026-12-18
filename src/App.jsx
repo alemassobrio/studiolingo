@@ -8,12 +8,12 @@ import { ManagementSection } from "./components/ManagementSection";
 import CourseManageModal from "./components/CourseManageModal";
 import ChapterEditPopup from "./components/ChapterEditPopup";
 import ChapterPopup from "./components/ChapterPopup";
+import NewChapterButton from "./components/NewChapterButton";
 import ProgressSection from "./components/ProgressSection";
 import CompleteStudyPopup from "./components/CompleteStudyPopup";
 import NotePopup from "./components/NotePopup";
 import { nodeMax } from "./components/nodeColors";
 import GiftButton from "./components/GiftButton";
-import NewChapterButton from "./components/NewChapterButton";
 import SettingsSection from "./components/SettingsSection";
 import WishlistSection, { PrizePopup } from "./components/WishlistSection";
 import Toast from "./components/Toast";
@@ -21,7 +21,13 @@ import StatusCard from "./components/StatusCard";
 import BottomNav from "./components/BottomNav";
 import { detectDevice, getOrientation, isValidDeviceType, deviceLabel } from "./deviceProfile";
 import { initZoomGuard } from "./zoomGuard";
-import { SEED_PROGRAMS, SEED_LEVELS, SEED_ACTIVE_TAB, TEST_PROGRAM } from "./seedData";
+import {
+  SEED_PROGRAMS,
+  SEED_LEVELS,
+  SEED_ACTIVE_TAB,
+  SEED_WISHLIST,
+  TEST_PROGRAM,
+} from "./seedData";
 
 /* ============================================================
    STUDIOLINGO — schermata Home
@@ -98,13 +104,10 @@ const SINE_STEP = (Math.PI * 2) / 10;
 // bottom nav. "Elimina tutto" le azzera del tutto: programs resta vuoto.
 const DEFAULT_TAB = "Test";
 
-// nomi dei corsi in ordine: da programs (o da un file importato);
-// se programs è vuoto ("Elimina tutto") resta comunque il nome di
-// default, così Home e la gestione hanno sempre una tab.
-const tabNamesOf = (programs) => {
-  const keys = Object.keys(programs || {});
-  return keys.length ? keys : [DEFAULT_TAB];
-};
+// nomi dei corsi in ordine: da programs (o da un file importato).
+// Con "Elimina tutto" programs è vuoto e la lista resta VUOTA: niente
+// più il corso "Test" fantasma nei checkbox della wishlist o in gestione.
+const tabNamesOf = (programs) => Object.keys(programs || {});
 
 // ---------- MEMORIA DELL'APP (file .json) ----------
 // Chiave del salvataggio nel browser: tutto ciò che l'utente crea
@@ -297,8 +300,14 @@ export default function App() {
   // resto (campo "wishlist"). I goal si tengono SEMPRE in memoria:
   // riscattati e "orfani" (corso eliminato → perde il flag di
   // associazione) non si cancellano mai.
+  // al primo avvio (nessun file in localStorage) la wishlist parte dal
+  // SEED: obiettivi d'esempio, alcuni associati a "Test", per poter
+  // provare subito tutte le sue meccaniche. Da li' in avanti vale
+  // sempre quello che l'app ha salvato.
   const [wishlist, setWishlist] = useState(
-    persisted && Array.isArray(persisted.wishlist) ? persisted.wishlist : []
+    persisted && Array.isArray(persisted.wishlist)
+      ? persisted.wishlist
+      : structuredClone(SEED_WISHLIST)
   );
 
   // premio del sentiero: il long-term del corso attivo (null se
@@ -559,7 +568,15 @@ export default function App() {
 
     if (!isChapterDone(chapter, levels) && isChapterDone(chapter, nextLevels)) {
       if (chapters.every((c) => isChapterDone(c, nextLevels))) {
-        showToast("Percorso completato!", "Hai finito tutti i capitoli: regalo in arrivo!");
+        // "regalo in arrivo" si dice SOLO se il premio esiste davvero:
+        // un long-term associato a questo corso, ancora da riscattare
+        const gift = wishlist.find((g) => g.type === "long" && g.courseIds.includes(activeTab));
+        showToast(
+          "Percorso completato!",
+          gift && !gift.redeemedAt
+            ? "Hai finito tutti i capitoli: il tuo premio a lungo termine è sbloccato!"
+            : "Hai finito tutti i capitoli. Assegna un premio a questo corso nella Wishlist."
+        );
       } else {
         const next = chapters[ci + 1];
         showToast("Capitolo completato!", "Sbloccato: " + (next ? chapterLabel(next) : "il prossimo capitolo"));
@@ -567,7 +584,21 @@ export default function App() {
     }
   };
 
+  // "Ripristina i bottoni": doppia pressione — azzera SOLO i livelli del
+  // percorso (contenuti, note, obiettivi e wishlist restano intatti)
   const resetAll = () => setLevels({});
+  const [resetArmed, setResetArmed] = useState(false);
+  const pressReset = () => {
+    if (!resetArmed) {
+      setResetArmed(true);
+      setTimeout(() => setResetArmed(false), 3000);
+      showToast("Ripristinare il percorso?", "Tocca ancora per azzerare i progressi dei bottoni. I contenuti restano.");
+      return;
+    }
+    setResetArmed(false);
+    resetAll();
+    showToast("Percorso ripristinato", "I bottoni sono tornati al punto di partenza.");
+  };
 
   // "Verifica proporzioni schermo": riesegue la rilevazione e aggiorna il
   // profilo salvato nel .json. Utile quando lo stesso file viene aperto su
@@ -589,7 +620,16 @@ export default function App() {
     setPrograms((prev) => ({ ...prev, Test: fresh }));
     setLevels((prev) => Object.fromEntries(Object.entries(prev).filter(([id]) => !freshIds.has(id))));
     setActiveTab("Test");
-    showToast("Schede Test ripristinate", "Il programma completo di Test è di nuovo pronto.");
+    // la wishlist torna al SEED (gli stessi obiettivi d'esempio del
+    // primo avvio): id stabili, quindi se il ripristino viene fatto
+    // due volte i goal non si duplicano — si rimettono al punto di
+    // partenza. I goal già riscattati dell'utente vengono invece
+    // SOSTITUITI: qui si ripristina la versione demo, non si fondono.
+    setWishlist(structuredClone(SEED_WISHLIST));
+    showToast(
+      "Schede Test ripristinate",
+      "Programma completo di Test di nuovo pronto, con gli obiettivi d'esempio nella Wishlist."
+    );
   };
 
   // impostazioni: "Elimina tutto" → elimina PROPRIAMENTE tutto, compresi
@@ -611,7 +651,7 @@ export default function App() {
     setPrograms((prev) => ({ ...prev, [name]: [] }));
     setActiveTab(name);
     setNewTabOpen(false);
-    showToast("Corso creato!", "\"" + name + "\" e' pronto: crea il primo capitolo.");
+    showToast("Corso creato!", "\u201C" + name + "\u201D è pronto: crea il primo capitolo.");
   };
 
   // rinomina: l'ordine delle tab segue quello di programs
@@ -644,7 +684,6 @@ export default function App() {
   const deleteTab = (name) => {
     setPrograms((prev) => {
       const rest = Object.fromEntries(Object.entries(prev).filter(([k]) => k !== name));
-      if (Object.keys(rest).length === 0) return { Test: [] };
       return rest;
     });
     const goneIds = new Set((programs[name] || []).flatMap((c) => c.nodes.map((n) => n.id)));
@@ -666,10 +705,9 @@ export default function App() {
           : g
       )
     );
-    if (activeTab === name) {
-      setActiveTab(Object.keys(programs).find((k) => k !== name) || DEFAULT_TAB);
-    }
-    showToast("Corso eliminato", "\"" + name + "\" e tutti i suoi contenuti sono stati rimossi.");
+    const remaining = Object.keys(programs).filter((k) => k !== name);
+    if (activeTab === name) setActiveTab(remaining[0] || DEFAULT_TAB);
+    showToast("Corso eliminato", "\u201C" + name + "\u201D e tutti i suoi contenuti sono stati rimossi.");
   };
 
   // ---------- memoria .json: esporta / importa / salva ----------
@@ -794,7 +832,7 @@ export default function App() {
         {/* RESET: visibile solo nel corso "Test" (come da richiesta) */}
         {view === "home" && activeTab === "Test" && (
           <div className="path-tools">
-            <button type="button" className="reset" onClick={resetAll} aria-label="Ripristina i bottoni" title="Ripristina i bottoni alla situazione di partenza">
+            <button type="button" className={"reset" + (resetArmed ? " j-armed" : "")} onClick={pressReset} aria-label="Ripristina i bottoni" title="Ripristina i bottoni alla situazione di partenza">
               {/* freccia di reset: arco con punta, ruota al premere */}
               <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.2" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true" focusable="false">
                 <path d="M3 12a9 9 0 1 0 3-6.7" />
@@ -805,7 +843,9 @@ export default function App() {
         )}
       </div>
       {/* notifica + popup; se il file è corrotto al boot lo segnalo */}
-      {toast && <Toast title={toast.title} text={toast.text} />}
+      {toast && !studyPopup && !notesNode && !manageChapter && !wishPrize && !namingNew && !newTabOpen && !manageCourseName && (
+        <Toast title={toast.title} text={toast.text} />
+      )}
       {studyPopup && (
         <CompleteStudyPopup
           nodeKind={studyPopup.node.nodeKind}
@@ -946,8 +986,38 @@ export default function App() {
           />
         ) : (
         <>
+        {tabs.length === 0 ? (
+          /* NESSUN CORSO ("Elimina tutto" oppure l'ultimo corso
+             eliminato): la Home non resta vuota — spiega cosa è
+             successo e dà una sola azione: creare il primo corso.
+             NB: tabs.length, non chapters.length — un corso PUÒ
+             esistere senza capitoli, e in quel caso si vuole il
+             segnaposto "Dai un nome al capitolo", non lo stato vuoto. */
+          <div className="home-empty">
+            <span className="home-empty-icon" aria-hidden="true">
+              <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.8" strokeLinecap="round" strokeLinejoin="round" focusable="false">
+                <path d="M3 10.5 12 3l9 7.5" />
+                <path d="M5 9.5V21h14V9.5" />
+                <path d="M10 21v-6h4v6" />
+              </svg>
+            </span>
+            <h2>Qui c'è casa, ma nessun corso</h2>
+            <p>
+              L'app è azzerata: non restano corsi, capitoli, livelli né note.
+              Crea il primo corso e ricomincia da un capitolo alla volta.
+            </p>
+            <button type="button" className="path-cta j-teal" onClick={() => setNewTabOpen(true)}>
+              Crea il tuo primo corso
+            </button>
+          </div>
+        ) : (
         <div className="path-zone">
           <div className="path">
+          {/* corso SENZA capitoli: il segnaposto invita a battezzare il
+              primo capitolo (prima del sentiero, che qui è vuoto) */}
+          {chapters.length === 0 && (
+            <NewChapterButton onCreate={() => setNamingNew(true)} />
+          )}
           {chapters.map((chapter, ci) => {
             const unlocked = ci <= unlockedLimit;
             const status = isChapterDone(chapter, levels) ? "done" : unlocked ? "active" : "locked";
@@ -978,11 +1048,17 @@ export default function App() {
               </Fragment>
             );
           })}
-          {/* tab vuota → segnaposto "dai un nome al capitolo";
-              con almeno un capitolo → pulsante "Ricompensa!" */}
-          {chapters.length === 0 && <NewChapterButton onCreate={() => setNamingNew(true)} />}
+          {/* almeno un capitolo → pulsante "Ricompensa!"; senza premio
+              associato il bottone resta VISIBILMENTE bloccato */}
           {chapters.length > 0 && (
             <GiftButton
+              locked={!courseGoal || courseGoal.redeemedAt}
+              lockedLabel={courseGoal && courseGoal.redeemedAt ? "Premio riscosso" : "Premio bloccato"}
+              lockedTitle={
+                courseGoal && courseGoal.redeemedAt
+                  ? "Il premio di questo corso è già stato riscattato: rileggilo nella Wishlist."
+                  : "Assegna un obiettivo a lungo termine a questo corso nella Wishlist: si sblocca al completamento del percorso."
+              }
               onClick={() => {
                 if (!courseGoal) {
                   showToast(
@@ -997,6 +1073,7 @@ export default function App() {
           )}
           </div>
         </div>
+        )}
         </>
         )}
       </main>
@@ -1007,7 +1084,7 @@ export default function App() {
       {view === "home" && (
         <StatusCard
           progress={progressPct}
-          courseName={activeTab}
+          courseName={chapters.length === 0 ? null : activeTab}
           bump={barBump}
           onCourseNameClick={(rect) => {
             // tap sul nome corso: se il menu è già aperto lo chiudo;

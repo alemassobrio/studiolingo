@@ -194,9 +194,11 @@ export default function SettingsSection({ onExport, onImportFile, onSaveNow, onR
 
         <p className="settings-note">
           "Ripristina schede Test" riporta la tab Test alla versione di
-          default (il programma demo completo); "Elimina tutto" elimina
-          PROPRIAMENTE tutto: anche i corsi spariscono e livelli, note,
-          obiettivi e wishlist ripartono da zero.
+          default (il programma demo completo) e rimette nella Wishlist gli
+          obiettivi d'esempio: le riscosse che avevi fatto su quelli vengono
+          annullate. "Elimina tutto" elimina PROPRIAMENTE tutto: anche i
+          corsi spariscono e livelli, note, obiettivi e wishlist ripartono
+          da zero.
         </p>
       </div>
     </section>

@@ -35,7 +35,7 @@ export function ManagementSection({ programs, levels = {}, activeTab, onAddTab, 
       <header className="mg-hero">
         <div className="mg-hero-text">
           <h2>I tuoi corsi</h2>
-          <p>Modifica o elimina i corsi. Ogni corso ha il suo programma di capitoli e bottoni.</p>
+          <p>Modifica o elimina i corsi. Ogni corso ha il suo programma di capitoli e lezioni.</p>
         </div>
         <div className="mg-stats">
           <div className="mg-stat">
@@ -48,7 +48,7 @@ export function ManagementSection({ programs, levels = {}, activeTab, onAddTab, 
           </div>
           <div className="mg-stat">
             <span className="mg-stat-num">{tabNames.reduce((s, n) => s + (programs[n] || []).reduce((k, c) => k + c.nodes.length, 0), 0)}</span>
-            <span className="mg-stat-label">bottoni</span>
+            <span className="mg-stat-label">lezioni</span>
           </div>
         </div>
       </header>
@@ -91,7 +91,7 @@ export function ManagementSection({ programs, levels = {}, activeTab, onAddTab, 
                     <small>
                       {chapters.length === 0
                         ? "Corso vuoto — crea il primo capitolo"
-                        : chapters.length + (chapters.length === 1 ? " capitolo" : " capitoli") + " · " + nodeCount + (nodeCount === 1 ? " bottone" : " bottoni")}
+                        : chapters.length + (chapters.length === 1 ? " capitolo" : " capitoli") + " · " + nodeCount + (nodeCount === 1 ? " lezione" : " lezioni")}
                     </small>
                   </button>
 
