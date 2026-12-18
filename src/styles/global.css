@@ -623,29 +623,41 @@ h1, h2, h3 {
    text-shadow nello stesso viola: uno fitto vicino (glow) e uno largo
    e tenue (alone). E' un bottone: toccandolo il menu a tendina si
    apre ancorato alla card (dal basso). Lo span resta inline dentro
-   l'h2: ellipsis/troncamento se il nome non entra nella riga. */
+   l'h2: ellipsis/troncamento se il nome non entra nella riga.
+   [STAND RAISED] il nome è presentato come una PILLOLA IN RILIEVO
+   (gradiente + coppia di ombre come i bottoni del design system, ma
+   con l'ombra ridotta --neu-raised-sm per non esagerare). Padding
+   stretto e margin-left piccolo: il bottone "poco distante" dal
+   separatore ·, come richiesto. Al press la coppia si inverte in
+   inset (effetto "premuto nella superficie"), coerente con .btn. */
 .status-head .course-name {
   appearance: none;
   border: 0;
-  background: none;
-  padding: 0;
+  background: var(--neu-btn-grad);
+  padding: 4px 12px;
+  margin-left: 6px;
   font: inherit;
   letter-spacing: inherit;
   text-transform: inherit;
   cursor: pointer;
-  border-radius: 8px;
+  border-radius: var(--neu-btn-radius, 40px);
   max-width: 100%;
   overflow: hidden;
   text-overflow: ellipsis;
   white-space: nowrap;
   vertical-align: bottom;
   color: var(--neu-accent);
+  box-shadow: var(--neu-raised-sm);
   text-shadow:
     0 0 7px rgba(123, 104, 238, 0.75),
     0 0 16px rgba(123, 104, 238, 0.45);
-  transition: filter 150ms ease;
+  transition: box-shadow 150ms ease, filter 150ms ease;
 }
-.status-head .course-name:hover { filter: brightness(1.12); }
+.status-head .course-name:hover { filter: brightness(1.08); }
+.status-head .course-name:active {
+  box-shadow: var(--neu-inset-sm);
+  filter: brightness(0.98);
+}
 .status-head .course-name:focus-visible {
   outline: 3px solid var(--neu-accent);
   outline-offset: 3px;
@@ -1834,3 +1846,135 @@ button, a, input, select, textarea, label, [role="button"] {
 .prog-note-text { font-size: 13px; line-height: 1.45; color: var(--neu-heading); word-break: break-word; }
 .pie-legend-text strong { color: var(--neu-heading); font-size: 14px; }
 .pie-legend-pct { font-weight: 700; color: var(--neu-heading); font-size: 12.5px; }
+
+/* ============================================================
+   WISHLIST — sezione dedicata (voce omonima della bottom nav).
+   Mobile-first: le card impilano in colonna, i bottoni restano
+   comodi col pollice. Due contenitori DISTINTI:
+     .wishlist-long  → obiettivi a lungo termine (ricompensa)
+     .wishlist-short → obiettivi a breve termine
+   Il premio di default (nessun goal short) è IN PIANO
+   (inset): si legge ma non si tocca.
+   ============================================================ */
+.wishlist { display: flex; flex-direction: column; gap: 18px; padding-top: 4px; }
+.wishlist-container {
+  border-radius: 1.5rem;
+  padding: 16px 14px;
+  background: var(--neu-base);
+}
+/* i due contenitori si distinguono anche per il tinta di fondo */
+.wishlist-long  { box-shadow: var(--neu-raised); background: color-mix(in srgb, var(--neu-pink) 30%, var(--neu-base)); }
+.wishlist-short { box-shadow: var(--neu-raised); background: color-mix(in srgb, var(--neu-blue) 30%, var(--neu-base)); }
+
+.wl-title { margin: 0 0 2px; font-size: 16px; color: var(--neu-heading); }
+.wl-hint { margin: 0 0 12px; font-size: 12px; line-height: 1.45; color: var(--neu-text); }
+.wl-none { margin: 0; font-size: 12.5px; color: var(--neu-text); }
+
+.wl-list { list-style: none; margin: 0; padding: 0; display: flex; flex-direction: column; gap: 12px; }
+.wl-item {
+  display: flex; align-items: center; gap: 12px;
+  border-radius: 1.25rem;
+  padding: 12px 14px;
+  background: var(--neu-base);
+  box-shadow: var(--neu-raised-sm);
+}
+.wl-item-main { min-width: 0; display: flex; flex-direction: column; gap: 6px; }
+.wl-item-text { font-size: 14.5px; color: var(--neu-heading); word-break: break-word; }
+
+/* premio di default: NON interattivo, in piano (non in rilievo) */
+.wl-default { box-shadow: var(--neu-inset); }
+.wl-default .wl-item-text { color: var(--neu-text); font-weight: 500; }
+
+.wl-chips { display: flex; flex-wrap: wrap; gap: 6px; }
+.wl-chip {
+  display: inline-flex; align-items: center;
+  border-radius: 99px;
+  padding: 3px 10px;
+  font-size: 11px; font-weight: 700;
+  letter-spacing: 0.4px;
+  color: var(--neu-text);
+  box-shadow: var(--neu-inset-sm);
+}
+.wl-chip-none { color: #A1A1AA; }
+.wl-chip-pending { color: var(--neu-accent); }
+
+/* bottone d'azione del goal: bloccato / verde riscattabile / lettura */
+.wl-btn {
+  flex: none;
+  border: 0;
+  border-radius: var(--neu-btn-radius);
+  padding: 10px 14px;
+  font-size: 11.5px; font-weight: 700;
+  letter-spacing: 0.7px; text-transform: uppercase;
+  color: var(--neu-text);
+  background: var(--neu-btn-grad);
+  box-shadow: var(--neu-btn-shadow);
+  cursor: pointer;
+}
+.wl-btn:active:not(:disabled) { box-shadow: var(--neu-btn-pressed); }
+.wl-btn:focus-visible { outline: 3px solid var(--neu-accent); outline-offset: 3px; }
+.wl-btn.green { color: #FFFFFF; background: linear-gradient(225deg, #b9e2c6, #8cc79f); }
+.wl-btn.read { color: var(--neu-accent); }
+.wl-btn:disabled { opacity: 0.5; cursor: not-allowed; box-shadow: var(--neu-inset-sm); }
+
+/* cestino di eliminazione: tondo come gli altri, piu' piccolo
+   per le righe della wishlist (stessa UX a doppia pressione
+   dei corsi in Management) */
+.wl-del { width: 40px; height: 40px; }
+.wl-del svg { width: 18px; height: 18px; }
+
+/* form di creazione */
+.wl-form { display: flex; flex-direction: column; gap: 4px; }
+.wl-kind { display: flex; gap: 8px; margin: 8px 0 4px; }
+.wl-kind-btn {
+  flex: 1;
+  border: 0;
+  border-radius: var(--neu-btn-radius);
+  padding: 10px 8px;
+  font-size: 11.5px; font-weight: 700;
+  letter-spacing: 0.5px;
+  color: var(--neu-text);
+  background: var(--neu-btn-grad);
+  box-shadow: var(--neu-btn-shadow);
+  cursor: pointer;
+}
+.wl-kind-btn:active { box-shadow: var(--neu-btn-pressed); }
+.wl-kind-btn.active { color: var(--neu-accent); box-shadow: var(--neu-inset-sm); }
+.wl-kind-btn:focus-visible { outline: 3px solid var(--neu-accent); outline-offset: 3px; }
+
+.wl-courses { display: flex; flex-wrap: wrap; gap: 8px; margin: 4px 0 8px; }
+.wl-course {
+  display: inline-flex; align-items: center; gap: 7px;
+  border-radius: 99px;
+  padding: 8px 14px;
+  font-size: 12.5px; font-weight: 600;
+  color: var(--neu-heading);
+  box-shadow: var(--neu-inset-sm);
+  cursor: pointer;
+  user-select: none;
+}
+.wl-course input { accent-color: var(--neu-accent); }
+.wl-course.taken { opacity: 0.55; cursor: not-allowed; }
+.wl-course:has(input:checked) { color: var(--neu-accent); }
+
+/* popup premio */
+.prize-body { display: flex; flex-direction: column; gap: 12px; text-align: center; }
+.prize-congrats {
+  margin: 6px 0 0;
+  font-size: 16px; letter-spacing: 0.8px;
+  color: var(--neu-accent);
+  text-shadow: 0 0 14px rgba(123, 104, 238, 0.45);
+}
+.prize-text { margin: 0; font-size: 15px; font-weight: 700; color: var(--neu-heading); }
+.prize-read { margin: 0; font-size: 11.5px; color: var(--neu-text); }
+.prize-locked { margin: 6px 0 0; font-size: 13px; line-height: 1.5; color: var(--neu-text); }
+
+/* tablet e su: due contenitori affiancati */
+@media (min-width: 640px) {
+  .wishlist { display: grid; grid-template-columns: 1fr 1fr; align-items: start; }
+  .wishlist > .settings-head, .wishlist > .wl-empty, .wishlist > .wl-form { grid-column: 1 / -1; }
+}
+
+/* stato vuoto wishlist */
+.wl-empty { gap: 6px; }
+.wl-empty strong { font-size: 19px; }

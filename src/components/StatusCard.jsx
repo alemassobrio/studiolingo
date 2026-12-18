@@ -17,9 +17,7 @@
  * GESTURA ORIZZONTALE (rubber band): trascinando il dito in orizzontale
  * dentro la card, SOLO il riempimento della barra segue il dito
  * (allunga/accorcia come una molla); al rilascio rimbalza elastico
- * tornando al valore reale. Il tap sul nome corso non viene toccato:
- * la gesture si attiva solo oltre la soglia di movimento (drag), mai su
- * un tap fermo, quindi il click apre comunque il menu a tendina.
+ * tornando al valore reale.
  */
 import { useEffect, useRef, useState } from "react";
 

@@ -15,11 +15,13 @@ import { nodeMax } from "./components/nodeColors";
 import GiftButton from "./components/GiftButton";
 import NewChapterButton from "./components/NewChapterButton";
 import SettingsSection from "./components/SettingsSection";
+import WishlistSection, { PrizePopup } from "./components/WishlistSection";
 import Toast from "./components/Toast";
 import StatusCard from "./components/StatusCard";
 import BottomNav from "./components/BottomNav";
 import { detectDevice, getOrientation, isValidDeviceType, deviceLabel } from "./deviceProfile";
 import { initZoomGuard } from "./zoomGuard";
+import { SEED_PROGRAMS, SEED_LEVELS, SEED_ACTIVE_TAB, TEST_PROGRAM } from "./seedData";
 
 /* ============================================================
    STUDIOLINGO — schermata Home
@@ -30,10 +32,8 @@ import { initZoomGuard } from "./zoomGuard";
    Dalla voce "Impostazioni" della bottom nav si può esportare o
    importare il file .json su/from disco.
 
-   LE TAB SI COSTRUISCONO: Inglese e Render partono vuote e mostrano
-   il segnaposto "Dai un nome al capitolo": al tocco apre il popup
-   per battezzare e creare il primo capitolo. La tab "Test" invece è
-   già piena (programma completo di prova).
+   LE TAB SI COSTRUISCONO: nascono vuote ("Dai un nome al capitolo")
+   tranne la tab "Test", demo per provare subito le meccaniche.
    In coda al sentiero compare il pulsante "Ricompensa!" (da quando
    esiste almeno un capitolo). I nodi si aggiungono dalla gestione del
    corso: "Modifica" di ogni corso nella sezione Management.
@@ -92,15 +92,19 @@ const SINE_STEP = (Math.PI * 2) / 10;
 // (mezza larghezza del disco + meta' del tondo + 2px di scarto, con
 // valori ridotti sotto i 400px di schermo).
 
-// Le "materie" (i corsi) sono DINAMICHE: nascono da INITIAL_PROGRAMS
-// ma si possono aggiungere (bottone "Nuovo" accanto alle tab), rinominare ed
-// eliminare dalla sezione "Management Progetti" della bottom nav.
-// L'elenco dei nomi si salva nel .json (campo "tabs") e si ricostruisce
-// dalle chiavi di programs se manca (file vecchi).
+// Le "materie" (i corsi) sono DINAMICHE: al primo avvio nascono dal SEED
+// (seedData.js), poi si possono aggiungere (bottone "Nuovo" accanto alle
+// tab), rinominare ed eliminare dalla sezione "Management Progetti" della
+// bottom nav. "Elimina tutto" le azzera del tutto: programs resta vuoto.
 const DEFAULT_TAB = "Test";
 
-// nomi dei corsi in ordine: da programs (o da un file importato)
-const tabNamesOf = (programs) => Object.keys(programs || INITIAL_PROGRAMS);
+// nomi dei corsi in ordine: da programs (o da un file importato);
+// se programs è vuoto ("Elimina tutto") resta comunque il nome di
+// default, così Home e la gestione hanno sempre una tab.
+const tabNamesOf = (programs) => {
+  const keys = Object.keys(programs || {});
+  return keys.length ? keys : [DEFAULT_TAB];
+};
 
 // ---------- MEMORIA DELL'APP (file .json) ----------
 // Chiave del salvataggio nel browser: tutto ciò che l'utente crea
@@ -121,7 +125,8 @@ function loadPersisted() {
 }
 
 // convalida un file .json importato: deve avere la stessa forma di
-// INITIAL_PROGRAMS (ogni chiave = tab con lista di capitoli/nodi)
+// SEED_PROGRAMS (ogni chiave = tab con lista di capitoli/nodi); un
+// programs vuoto è lecito (file salvato dopo "Elimina tutto")
 function validateImport(data) {
   if (!data || typeof data !== "object" || !data.programs || typeof data.programs !== "object") return false;
   return Object.values(data.programs).every(
@@ -208,60 +213,29 @@ const maxNumericId = (programs) => {
 };
 
 // Il programma di ogni tab: lista di capitoli (ognuno con nodi
-// teoria/esercizio). Le tab Inglese e Render NASCONO vuote: il
-// contenuto lo crei tu ("Dai un nome al capitolo" + gestione del
-// corso). La tab "Test" invece nasce GIÀ PIENA con un programma
-// completo per provare subito tutte le meccaniche.
+// teoria/esercizio). Le tab nascono vuote: il contenuto lo crei tu
+// ("Dai un nome al capitolo" + gestione del corso). La tab "Test"
+// invece nasce GIÀ PIENA con il programma demo completo.
 // Gli id dei nodi/capitoli sono stabili: i progressi sono agganciati
 // all'id, non alla posizione, e le tab non si contaminano fra loro.
 // I capitoli si sbloccano in ordine: si gioca solo quello "corrente"
 // (il primo non ancora completato) finché tutti i suoi nodi non sono verdi.
-const INITIAL_PROGRAMS = {
-  Test: [
-    {
-      id: "t-c1",
-      num: 1,
-      name: "Le basi",
-      nodes: [
-        { id: "t-n1", nodeKind: "teoria" },
-        { id: "t-n2", nodeKind: "esercizio" },
-        { id: "t-n3", nodeKind: "esercizio" },
-      ],
-    },
-    {
-      id: "t-c2",
-      num: 2,
-      name: "Livello intermedio",
-      nodes: [
-        { id: "t-n4", nodeKind: "teoria" },
-        { id: "t-n5", nodeKind: "esercizio" },
-      ],
-    },
-    {
-      id: "t-c3",
-      num: 3,
-      name: "Sfida finale",
-      nodes: [
-        { id: "t-n6", nodeKind: "esercizio" },
-        { id: "t-n7", nodeKind: "teoria" },
-      ],
-    },
-  ],
-  Inglese: [],
-  Render: [],
-};
+// NB: il programma demo di default NON vive più qui: è TEST_PROGRAM in
+// seedData.js (usato dal seed iniziale e da "Ripristina schede Test").
 
 export default function App() {
   // i dati salvati nel browser all'avvio (null = prima volta):
   // programme, livelli e tab attiva si ripristinano da qui
   const [persisted] = useState(loadPersisted);
 
-  // ogni corso (tab) ha il suo programma; all'apertura si parte da "Test"
-  const [programs, setPrograms] = useState(persisted ? persisted.programs : INITIAL_PROGRAMS);
+  // ogni corso (tab) ha il suo programma: senza dati salvati si
+  // parte dal SEED (backup dell'utente: Test/Analisi/Chimica), cosi'
+  // l'app e' gia' pronta da testare
+  const [programs, setPrograms] = useState(persisted ? persisted.programs : SEED_PROGRAMS);
   const [activeTab, setActiveTab] = useState(
     persisted && persisted.activeTab && persisted.programs && persisted.programs[persisted.activeTab]
       ? persisted.activeTab
-      : DEFAULT_TAB
+      : SEED_PROGRAMS[SEED_ACTIVE_TAB] ? SEED_ACTIVE_TAB : DEFAULT_TAB
   );
   const tabs = tabNamesOf(programs);
   const chapters = programs[activeTab] || [];
@@ -272,7 +246,7 @@ export default function App() {
 
   // livelli colore dei bottoni: { idNodo: tapFatti }
   // (esercizio arriva a 3 → verde, teoria a 1 → verde)
-  const [levels, setLevels] = useState(persisted ? persisted.levels : {});
+  const [levels, setLevels] = useState(persisted ? persisted.levels : SEED_LEVELS);
 
   // R3: annotazioni per esercizio: { idNodo: ["nota 1", "nota 2"] } —
   // una nota per ogni a capo premuto nel popup "annotazioni".
@@ -287,14 +261,27 @@ export default function App() {
   const [notesNode, setNotesNode] = useState(null);
 
   // menu a tendina "Scegli Corso": lo stato vive QUI (lifted) cosi'
-  // lo stesso menu puo' aprirsi sia dal pulsante hamburger in alto
-  // sia dal nome corso nella card "Completamento". null = chiuso;
+  // il menu si apre SOLO dal nome corso nella card "Completamento"
+  // (il pulsante hamburger ☰ è stato rimosso su richiesta —
+  // CourseDropdown riceve hideTrigger). null = chiuso;
   // { anchor: "card", top } = aperto ancorato alla card (top = bottom
   // del nome corso in coordinate viewport): il menu appare appena
   // sopra la card, salendo dal basso.
+  // FIX glitch chiusura: separo "aperto" da "anchor/top". Un flag
+  // dropdownOpen che diventa false durante la transizione di chiusura
+  // NON deve smontare .menuCard (top:auto + bottom inline), altrimenti
+  // il menu salterebbe a top:112px (in cima allo schermo) a metà
+  // animazione. Anchor e top restano quindi fissi finché il menu
+  // viene riaperto; solo alla riapertura vengono aggiornati.
+  // FIX glitch chiusura: il menu vive SOLO in anchor "card" (il trigger
+  // ☰ è stato rimosso). menuState tiene anchor+top aggiornati alla card;
+  // dropdownOpen è un flag separato che diventa false durante la transizione
+  // di chiusura SENZA smontare .menuCard (che causava il "salto" in cima).
   const [menuState, setMenuState] = useState(null);
-  const dropdownOpen = Boolean(menuState);
-  const dropdownAnchor = menuState && menuState.anchor === "card" ? "card" : "top";
+  const [dropdownOpen, setDropdownOpen] = useState(false);
+  // anchor fisso a "card": il menu non ha mai un anchor "top" perché
+  // il trigger hamburger non esiste più.
+  const dropdownAnchor = "card";
 
   // OBIETTIVI "senza capitoli": sezioni importate dal .json che
   // vivono solo nel questionario, agganciate al NOME del corso:
@@ -304,6 +291,48 @@ export default function App() {
       ? persisted.objectives
       : {}
   );
+
+  // WISHLIST: obiettivi personali (lunga/breve durata) associati
+  // opzionalmente a uno o più corsi. Persiste nel .json come il
+  // resto (campo "wishlist"). I goal si tengono SEMPRE in memoria:
+  // riscattati e "orfani" (corso eliminato → perde il flag di
+  // associazione) non si cancellano mai.
+  const [wishlist, setWishlist] = useState(
+    persisted && Array.isArray(persisted.wishlist) ? persisted.wishlist : []
+  );
+
+  // premio del sentiero: il long-term del corso attivo (null se
+  // il corso non ne ha — il bottone "Ricompensa!" allora mostra
+  // il toast "nessuna ricompensa associata")
+  const courseGoal = wishlist.find(
+    (g) => g.type === "long" && g.courseIds.includes(activeTab)
+  ) || null;
+
+  const addGoal = (id, text, type, courseIds) =>
+    setWishlist((prev) => [...prev, { id, text, type, courseIds, redeemedLessons: [], redeemedAt: null }]);
+
+  // eliminazione MANUALE di un goal (cestino nella wishlist): i goal
+  // non si cancellano mai in automatico — solo con doppia pressione.
+  const deleteGoal = (goalId) =>
+    setWishlist((prev) => prev.filter((g) => g.id !== goalId));
+
+  // riscatto: long → marca redeemedAt; short → aggiunge la lezione
+  // (nodo) appena completata tra quelle non ancora riscattate.
+  const redeemGoal = (goalId) =>
+    setWishlist((prev) =>
+      prev.map((g) => {
+        if (g.id !== goalId) return g;
+        if (g.type === "long") return { ...g, redeemedAt: new Date().toISOString() };
+        const pending = (programs[activeTab] || []).flatMap((c) =>
+          c.nodes
+            .filter((n) => (levels[n.id] || 0) >= nodeMax(n))
+            .map((n) => n.id)
+            .filter((id) => !g.redeemedLessons.includes(id))
+        );
+        if (pending.length === 0) return g;
+        return { ...g, redeemedAt: g.redeemedAt || new Date().toISOString(), redeemedLessons: [...g.redeemedLessons, ...pending] };
+      })
+    );
 
   // Profilo dispositivo (smartphone / tablet-portrait / tablet-landscape /
   // desktop): al boot si legge dai dati persistiti; se assente (primo avvio)
@@ -355,6 +384,10 @@ export default function App() {
   // popup "dai un nome al capitolo": true finché si battezza il primo capitolo
   const [namingNew, setNamingNew] = useState(false);
 
+  // id del goal il cui premio è aperto nel popup (dal bottone
+  // "Ricompensa!" del sentiero; la sezione wishlist lo gestisce in interno)
+  const [wishPrize, setWishPrize] = useState(null);
+
   // partie dal più alto id numerico presente: niente collisioni
   // con nodi/capitoli creati in una sessione precedente o importati
   const nextId = useRef(maxNumericId(programs) + 1);
@@ -372,9 +405,10 @@ export default function App() {
       levels,
       notes,
       objectives,
+      wishlist,
       activeTab,
     }),
-    [programs, levels, notes, objectives, activeTab, deviceState]
+    [programs, levels, notes, objectives, wishlist, activeTab, deviceState]
   );
   useEffect(() => {
     try {
@@ -544,22 +578,31 @@ export default function App() {
     showToast("Proporzioni schermo verificate", "Profilo di layout: " + deviceLabel(next.type) + ".");
   };
 
-  // impostazioni: ripristina il programma completo di Test (copia fresca)
-  // e azzera i livelli dei suoi nodi, così riparte come nuovo.
+  // impostazioni: "Ripristina schede Test" → torna alla versione
+  // di default: la tab Test viene sostituita dal programma demo
+  // completo (TEST_PROGRAM) con i suoi livelli azzerati, così ogni
+  // meccanica dell'app è di nuovo attivabile. Le altre tab non
+  // vengono toccate.
   const restoreTest = () => {
-    const fresh = structuredClone(INITIAL_PROGRAMS.Test);
+    const fresh = structuredClone(TEST_PROGRAM);
     const freshIds = new Set(fresh.flatMap((c) => c.nodes.map((n) => n.id)));
     setPrograms((prev) => ({ ...prev, Test: fresh }));
     setLevels((prev) => Object.fromEntries(Object.entries(prev).filter(([id]) => !freshIds.has(id))));
+    setActiveTab("Test");
     showToast("Schede Test ripristinate", "Il programma completo di Test è di nuovo pronto.");
   };
 
-  // impostazioni: elimina tutto → tutte le schede vuote e zero progressi
+  // impostazioni: "Elimina tutto" → elimina PROPRIAMENTE tutto, compresi
+  // i corsi: programs diventa vuoto (nessun corso resta nell'app), si
+  // azzerano livelli, note, obiettivi (questionari) e wishlist.
   const clearAll = () => {
-    setPrograms(Object.fromEntries(Object.keys(INITIAL_PROGRAMS).map((k) => [k, []])));
+    setPrograms({});
     setLevels({});
+    setNotes({});
+    setObjectives({});
+    setWishlist([]);
     setActiveTab(DEFAULT_TAB);
-    showToast("Tutto eliminato", "Le schede sono vuote: crea un nuovo percorso!");
+    showToast("Tutto eliminato", "Corsi, livelli, note, obiettivi e wishlist: riparti da zero!");
   };
 
   // ---------- gestione dei corsi (le tab): crea / rinomina / elimina ----------
@@ -585,6 +628,14 @@ export default function App() {
       delete next[oldName];
       return next;
     });
+    // la wishlist segue il nome del corso nelle associazioni
+    setWishlist((prev) =>
+      prev.map((g) =>
+        g.courseIds.includes(oldName)
+          ? { ...g, courseIds: g.courseIds.map((n) => (n === oldName ? newName : n)) }
+          : g
+      )
+    );
     // i livelli restano agganciati agli id dei nodi, non cambiano
   };
 
@@ -606,6 +657,15 @@ export default function App() {
       delete next[name];
       return next;
     });
+    // il corso eliminato toglie il flag di associazione, ma i goal
+    // RESTANO in memoria (diventano "orfani": senza corso)
+    setWishlist((prev) =>
+      prev.map((g) =>
+        g.courseIds.includes(name)
+          ? { ...g, courseIds: g.courseIds.filter((n) => n !== name) }
+          : g
+      )
+    );
     if (activeTab === name) {
       setActiveTab(Object.keys(programs).find((k) => k !== name) || DEFAULT_TAB);
     }
@@ -629,6 +689,7 @@ export default function App() {
         setLevels(data.levels && typeof data.levels === "object" ? data.levels : {});
         setNotes(data.notes && typeof data.notes === "object" ? data.notes : {});
         setObjectives(data.objectives && typeof data.objectives === "object" ? data.objectives : {});
+        setWishlist(Array.isArray(data.wishlist) ? data.wishlist : []);
         if (data.activeTab && data.programs[data.activeTab]) setActiveTab(data.activeTab);
         else if (!data.programs[DEFAULT_TAB]) setActiveTab(Object.keys(data.programs)[0]);
         setView("home");
@@ -684,23 +745,18 @@ export default function App() {
   return (
     <div className="app">
       <TopBar xp={XP} streak={STREAK} />
-      {/* selector a tendina "Scegli Corso": in overlay (position fisso
-          fuori dal flusso) — nessuna riga nel layout: il sentiero scorre
-          sotto di esso. Il trigger si allinea all'altezza di RESET */}
-      {/* overlay fuori dal flusso: trigger "Scegli Corso" a sinistra e
-          gruppo RESET a destra, entrambi alla stessa altezza */}
+      {/* overlay fuori dal flusso: gruppo RESET a destra.
+          Il selettore corsi (menu) è montato SOLO in Home, senza
+          trigger ☰ (hideTrigger): si apre dal nome corso nella card
+          "Completamento" e si ancora a essa (anchor "card"). */}
       <div className="overlay-bar">
-        {/* MODIFICA 2: il trigger (ora a icona hamburger) viene montato
-            SOLO nella schermata Home. Nelle altre viste il pulsante non
-            e' presente nel DOM: .overlay-bar e' position:absolute con
-            pointer-events:none, quindi la sua assenza non provoca
-            alcuno spostamento di layout ne' stili rotti. */}
         {view === "home" && (
           <CourseDropdown
             tabs={tabs}
             active={activeTab}
             open={dropdownOpen}
             anchor={dropdownAnchor}
+            hideTrigger
             menuStyle={
               menuState && menuState.anchor === "card"
                 // il menu è position:fixed e menuState.top è il FONDO
@@ -710,21 +766,33 @@ export default function App() {
                 ? { bottom: window.innerHeight - menuState.top + 10 }
                 : undefined
             }
-            onOpenChange={(next) =>
-              setMenuState(
-                // stato CONTROLLATO: la openProp governa tutto, quindi
-                // onOpenChange va sempre riverificato — se il toggle è
-                // partito dal nome corso (anchor "card") non va sovrascritto
-                next
-                  ? { anchor: menuState ? menuState.anchor : "top" }
-                  : null
-              )
-            }
+            onOpenChange={(next) => {
+              // stato CONTROLLATO: la openProp governa tutto.
+              // FIX glitch chiusura: quando il menu si chiude NON
+              // azzero menuState (anchor+top), altrimenti .menuCard
+              // verrebbe smontata dal DOM e il menu "salterebbe" in
+              // cima allo schermo (top:112px base) a metà animazione.
+              // menuState resta fisso: il bottom inline non cambia.
+              // Il flag "aperto" (dropdownOpen) è separato e va
+              // aggiornato sempre.
+              if (next) {
+                // apertura: aggiorno il top dalla card (il genitore
+                // passa rect.top via onCourseNameClick, ma questo
+                // handler è invocato da CourseDropdown interno che
+                // non ha il rect — quindi uso il top corrente)
+                setMenuState((cur) => ({
+                  anchor: "card",
+                  top: cur ? cur.top : 0
+                }));
+              }
+              setDropdownOpen(next);
+            }}
             onTabSelect={setActiveTab}
             onAddTab={() => setNewTabOpen(true)}
           />
         )}
-        {view === "home" && (
+        {/* RESET: visibile solo nel corso "Test" (come da richiesta) */}
+        {view === "home" && activeTab === "Test" && (
           <div className="path-tools">
             <button type="button" className="reset" onClick={resetAll} aria-label="Ripristina i bottoni" title="Ripristina i bottoni alla situazione di partenza">
               {/* freccia di reset: arco con punta, ruota al premere */}
@@ -766,6 +834,18 @@ export default function App() {
           onRename={(name) => renameChapter(manageChapter.id, name)}
           onSetTopicStatus={setTopicStatus}
           onClose={() => setManageChapterId(null)}
+        />
+      )}
+      {wishPrize && wishlist.some((g) => g.id === wishPrize) && (
+        <PrizePopup
+          goal={wishlist.find((g) => g.id === wishPrize)}
+          programs={programs}
+          levels={levels}
+          onRedeem={() => {
+            redeemGoal(wishPrize);
+            setWishPrize(null);
+          }}
+          onClose={() => setWishPrize(null)}
         />
       )}
       {namingNew && (
@@ -835,6 +915,17 @@ export default function App() {
               setView("home");
             }}
           />
+        ) : view === "wishlist" ? (
+          <WishlistSection
+            goals={wishlist}
+            programs={programs}
+            levels={levels}
+            courseNames={tabs}
+            onAddGoal={addGoal}
+            onRedeemGoal={redeemGoal}
+            onDeleteGoal={deleteGoal}
+            onToast={showToast}
+          />
         ) : view === "settings" ? (
           <SettingsSection
             onExport={exportJson}
@@ -890,7 +981,20 @@ export default function App() {
           {/* tab vuota → segnaposto "dai un nome al capitolo";
               con almeno un capitolo → pulsante "Ricompensa!" */}
           {chapters.length === 0 && <NewChapterButton onCreate={() => setNamingNew(true)} />}
-          {chapters.length > 0 && <GiftButton />}
+          {chapters.length > 0 && (
+            <GiftButton
+              onClick={() => {
+                if (!courseGoal) {
+                  showToast(
+                    "Nessuna ricompensa associata",
+                    "Questo corso non ha un premio a lungo termine: vai a guardare la sezione Wishlist."
+                  );
+                } else {
+                  setWishPrize(courseGoal.id);
+                }
+              }}
+            />
+          )}
           </div>
         </div>
         </>
@@ -905,25 +1009,31 @@ export default function App() {
           progress={progressPct}
           courseName={activeTab}
           bump={barBump}
-          onCourseNameClick={(rect) =>
-            setMenuState((cur) =>
-              cur && cur.anchor === "card"
-                ? null // tap di nuovo sul nome: chiude il menu ancorato
-                : { anchor: "card", top: rect.top }
-            )
-          }
+          onCourseNameClick={(rect) => {
+            // tap sul nome corso: se il menu è già aperto lo chiudo;
+            // altrimenti lo apro ancorato alla card (top = fondo del
+            // nome corso in coordinate viewport).
+            // FIX glitch chiusura: alla RIAPERTURA aggiorno menuState
+            // con il nuovo rect.top, così il bottom inline viene
+            // ricalcolato correttamente (il flag dropdownOpen è
+            // separato e non smonta .menuCard a metà transizione).
+            setMenuState({ anchor: "card", top: rect.top });
+            setDropdownOpen((wasOpen) => !wasOpen);
+          }}
         />
       )}
 
       <BottomNav
         active={
           view === "settings" ? "Impostazioni"
+          : view === "wishlist" ? "Wishlist"
           : view === "management" ? "Management Progetti"
           : view === "charts" ? "Grafico Progressi"
           : "Home"
         }
         onSelect={(label) => {
           if (label === "Impostazioni") setView("settings");
+          else if (label === "Wishlist") setView("wishlist");
           else if (label === "Management Progetti") setView("management");
           else if (label === "Grafico Progressi") setView("charts");
           else if (label === "Home") setView("home");

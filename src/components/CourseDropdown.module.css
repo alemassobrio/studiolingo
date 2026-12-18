@@ -103,7 +103,11 @@
   padding: 12px;
   overflow-x: auto;
   scrollbar-width: none;
-  border-radius: 20px;
+  /* Raggio uguale a quello dei bottoni del design system
+     (--neu-btn-radius: 40px), così la card del menu ha la stessa
+     stondatura delle pill interne (.tabItem/.tabAdd) e dei bottoni
+     dell'app. Fallback 40px se la variabile non è definita. */
+  border-radius: var(--neu-btn-radius, 40px);
   /* ---- Effetto GLASS (vetro): fondo semi-trasparente + blur ----
      Alpha ridotta (0.6 -> 0.35): il fondo del dropdown è più
      trasparente e si distingue dallo sfondo circostante; il blur
@@ -133,8 +137,15 @@
      confini destro e sinistro. I bordi ora sono nitidi su tutti e
      quattro i lati, definiti dalla cornice sopra. */
   opacity: 0;
-  transform: translateY(-10px);
-  transform-origin: top center;
+  /* L'ANCHOR non è mai cambiato: il menu vive SOLO in anchor "card"
+     (il trigger ☰ è stato rimosso). Con anchor "top" il .menu avrebbe
+     ancora top:112px → in chiusura "salterebbe" in cima allo schermo;
+     l'offset di partenza è quindi sempre quello del menu ancorato
+     alla card (+12px, origin in basso).
+     Nota: la chiusura mantiene l'anchor "card" (vedi App.jsx), quindi
+     .menuCard resta montata e non si perde il bottom. */
+  transform: translateY(12px);
+  transform-origin: bottom center;
   visibility: hidden;
   pointer-events: none;
   transition: opacity 250ms ease-in-out,

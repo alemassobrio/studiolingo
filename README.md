@@ -67,7 +67,7 @@ src/
 └── components/
     ├── TopBar.jsx             logo 😊, wordmark [STUDIO]LINGO, ★ XP, 🔥 streak
     ├── BottomNav.jsx          HOME · WISHLIST · MANAGEMENT PROGETTI · GRAFICO PROGRESSI · IMPOSTAZIONI (solo icone; funzionano Home, Management e Grafico Progressi)
-    ├── CourseDropdown.jsx     menu hamburger: selettore corsi (tab orizzontali + "Nuovo"), ancorabile alla card "Completamento"
+    ├── CourseDropdown.jsx     selettore corsi (tab orizzontali + "Nuovo"), ancorato alla card "Completamento"; il trigger hamburger ☰ è stato rimosso (prop hideTrigger): si apre solo dal nome corso
     ├── CourseManageModal.jsx  gestione corso: capitoli, topics, drag&drop per riordinare, import .json obiettivi con anteprima
     ├── ManagementSection.jsx  pannello Management Progetti: gestisce i corsi
     ├── ProgressSection.jsx    Grafico Progressi: ciambella per corso (padroneggiati/da rivedere/non affrontati) + dettagli per capitolo
@@ -99,10 +99,10 @@ src/
 - **Toggle = modalità modifica**: accesa compare solo il tasto ➕ **"Aggiungi"**; spenta compare il pulsante **REGALO** viola 🎁 (da quando c'è almeno un capitolo).
 - **Barra "Completamento percorso" dinamica**: la % è quella reale dei nodi verdi del percorso attivo; un razzo 🚀 (puntato in avanti) viaggia lungo la barra (con un piccolo salto a ogni progresso) fino al regalo finale. La barra è un overlay **sticky in basso**, sempre visibile mentre scorri; lo stesso vale per RESET e toggle (sticky in alto).
 - **Barra in basso a 5 voci** (solo icone, con tooltip): **Home**, **Wishlist** (⚠️ in arrivo: il pulsante non ha ancora una view), **Management Progetti**, **Grafico Progressi** (ciambella per corso: verde padroneggiati / giallo da rivedere / blu non affrontati, + dettaglio per capitolo) e **Impostazioni**.
-- **Menu corsi (hamburger)**: in alto a sinistra si apre il menu con tutte le funzioni del selettore corsi; il nome corso nella card "Completamento" apre lo stesso menu ancorato alla card.
+- **Menu corsi**: il pulsante hamburger in alto a sinistra è stato rimosso; il menu del selettore corsi si apre solo cliccando il nome corso nella card "Completamento" (ancorato alla card).
 - **Nota sticky per corso**: il tondo accanto al percorso apre un popup per annotare le cose importanti; la nota si salva per ogni corso.
 - **Impostazioni → Manutenzione**: **Ripristina schede Test** (riporta il programma completo di Test, progressi di Test azzerati) ed **Elimina tutto** (svuota tutte le schede e azzera i livelli; chiede una seconda conferma).
 - **★ XP e 🔥 streak**: valori di esempio statici in `App.jsx` (53 XP, streak 3), non ancora collegati al progresso reale.
-- **Reset**: azzera i livelli dei bottoni e richiude i capitoli.
+- **Reset** (solo nel corso "Test"): azzera i livelli dei bottoni e richiude i capitoli.
 
 > Il logo è la mascotte polpo-lampadina: `src/assets/studiolingo-logo.png` (PNG trasparente, usato in `TopBar.jsx`). Le icone per schermata Home e favicon in `public/icons/` sono generate dalla stessa immagine.

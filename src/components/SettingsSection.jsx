@@ -162,7 +162,7 @@ export default function SettingsSection({ onExport, onImportFile, onSaveNow, onR
         <div className="settings-head">
           <div>
             <h2>Manutenzione</h2>
-            <p>Ripristina il programma di prova o azzera tutto.</p>
+            <p>Ripristina il programma di prova di Test o azzera tutto.</p>
           </div>
         </div>
 
@@ -193,8 +193,10 @@ export default function SettingsSection({ onExport, onImportFile, onSaveNow, onR
         </div>
 
         <p className="settings-note">
-          "Ripristina schede Test" rimette il programma completo di Test;
-          "Elimina tutto" svuota tutte le schede e azzera i progressi.
+          "Ripristina schede Test" riporta la tab Test alla versione di
+          default (il programma demo completo); "Elimina tutto" elimina
+          PROPRIAMENTE tutto: anche i corsi spariscono e livelli, note,
+          obiettivi e wishlist ripartono da zero.
         </p>
       </div>
     </section>

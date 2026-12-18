@@ -1,0 +1,768 @@
+{
+  "version": 4,
+  "savedAt": "2026-12-16T18:20:02.338Z",
+  "device": {
+    "type": "smartphone",
+    "detectedAt": "2026-12-14T23:09:20.615Z"
+  },
+  "programs": {
+    "Test": [],
+    "Analisi": [
+      {
+        "id": "cap-new-1797343383622",
+        "num": 1,
+        "name": "Trasformata di Laplace",
+        "cfu": 1,
+        "nodes": [
+          {
+            "id": "new-1797343383622",
+            "nodeKind": "teoria",
+            "steps": 1
+          },
+          {
+            "id": "new-1797343383623",
+            "nodeKind": "esercizio",
+            "steps": 3
+          }
+        ],
+        "topics": [
+          {
+            "id": "top-1797343383623",
+            "text": "Trasformata di Laplace",
+            "status": "review"
+          }
+        ]
+      },
+      {
+        "id": "cap-new-1797343383624",
+        "num": 2,
+        "name": "vettori-gradiente-hessiana-max min",
+        "cfu": 2,
+        "nodes": [
+          {
+            "id": "new-1797343383624",
+            "nodeKind": "teoria",
+            "steps": 1
+          },
+          {
+            "id": "new-1797343383631",
+            "nodeKind": "teoria",
+            "steps": 1
+          },
+          {
+            "id": "new-1797343383632",
+            "nodeKind": "esercizio",
+            "steps": 3
+          },
+          {
+            "id": "new-1797343383633",
+            "nodeKind": "teoria",
+            "steps": 1
+          },
+          {
+            "id": "new-1797343383634",
+            "nodeKind": "teoria",
+            "steps": 1
+          },
+          {
+            "id": "new-1797343383635",
+            "nodeKind": "esercizio",
+            "steps": 3
+          }
+        ],
+        "topics": [
+          {
+            "id": "top-1797343383625",
+            "text": "Richiami sui vettori",
+            "status": "mastered"
+          },
+          {
+            "id": "top-1797343383626",
+            "text": "Cenni di topologia di R^n",
+            "status": "mastered"
+          },
+          {
+            "id": "top-1797343383627",
+            "text": "Funzioni di più variabili",
+            "status": "mastered"
+          },
+          {
+            "id": "top-1797343383628",
+            "text": "campi vettoriali",
+            "status": "mastered"
+          },
+          {
+            "id": "top-1797343383629",
+            "text": "Limiti e continuità",
+            "status": "mastered"
+          },
+          {
+            "id": "top-1797343383630",
+            "text": "Derivate parziali e direzionali",
+            "status": "mastered"
+          },
+          {
+            "id": "top-1797343383631",
+            "text": "matrice Jacobiana",
+            "status": "mastered"
+          },
+          {
+            "id": "top-1797343383632",
+            "text": "Differenziabilità",
+            "status": "mastered"
+          },
+          {
+            "id": "top-1797343383633",
+            "text": "gradiente e piano tangente al grafico",
+            "status": "mastered"
+          },
+          {
+            "id": "top-1797343383634",
+            "text": "Derivate seconde",
+            "status": "mastered"
+          },
+          {
+            "id": "top-1797343383635",
+            "text": "matrice Hessiana",
+            "status": "mastered"
+          },
+          {
+            "id": "top-1797343383636",
+            "text": "Polinomio di Taylor",
+            "status": "mastered"
+          },
+          {
+            "id": "top-1797343383637",
+            "text": "Punti critici",
+            "status": "mastered"
+          },
+          {
+            "id": "top-1797343383638",
+            "text": "massimi e minimi liberi",
+            "status": "mastered"
+          }
+        ]
+      },
+      {
+        "id": "cap-new-1797343383639",
+        "num": 3,
+        "name": "Integrali doppi-tripl-curv-sup",
+        "cfu": 3,
+        "nodes": [
+          {
+            "id": "new-1797343383636",
+            "nodeKind": "teoria",
+            "steps": 1
+          },
+          {
+            "id": "new-1797343383637",
+            "nodeKind": "esercizio",
+            "steps": 3
+          },
+          {
+            "id": "new-1797343383638",
+            "nodeKind": "teoria",
+            "steps": 1
+          },
+          {
+            "id": "new-1797343383639",
+            "nodeKind": "esercizio",
+            "steps": 3
+          },
+          {
+            "id": "new-1797343383640",
+            "nodeKind": "teoria",
+            "steps": 1
+          },
+          {
+            "id": "new-1797343383641",
+            "nodeKind": "esercizio",
+            "steps": 3
+          },
+          {
+            "id": "new-1797343383642",
+            "nodeKind": "teoria",
+            "steps": 1
+          },
+          {
+            "id": "new-1797343383643",
+            "nodeKind": "esercizio",
+            "steps": 3
+          }
+        ],
+        "topics": [
+          {
+            "id": "top-1797343383640",
+            "text": "Integrali doppi",
+            "status": "mastered"
+          },
+          {
+            "id": "top-1797343383641",
+            "text": "integrali tripli",
+            "status": "todo"
+          },
+          {
+            "id": "top-1797343383642",
+            "text": "baricentri",
+            "status": "mastered"
+          },
+          {
+            "id": "top-1797343383643",
+            "text": "Lunghezza di una curva e area di una superficie cartesiana",
+            "status": "review"
+          },
+          {
+            "id": "top-1797343383644",
+            "text": "Integrali curvilinei",
+            "status": "mastered"
+          },
+          {
+            "id": "top-1797343383645",
+            "text": "integrali di superficie (solo superfici cartesiane)",
+            "status": "mastered"
+          },
+          {
+            "id": "top-1797343383646",
+            "text": "circuitazione e flusso di un campo vettoriale",
+            "status": "todo"
+          },
+          {
+            "id": "top-1797343383647",
+            "text": "Campi conservativi",
+            "status": "todo"
+          },
+          {
+            "id": "top-1797343383648",
+            "text": "Teoremi di Green",
+            "status": "todo"
+          },
+          {
+            "id": "top-1797343383649",
+            "text": "teorema della divergenza (Gauss)",
+            "status": "todo"
+          },
+          {
+            "id": "top-1797343383650",
+            "text": "teorema del rotore (Stokes)",
+            "status": "todo"
+          }
+        ]
+      },
+      {
+        "id": "cap-new-1797343383651",
+        "num": 4,
+        "name": "Convergenza e serie",
+        "cfu": 2,
+        "nodes": [
+          {
+            "id": "new-1797343383645",
+            "nodeKind": "teoria",
+            "steps": 1
+          },
+          {
+            "id": "new-1797343383646",
+            "nodeKind": "teoria",
+            "steps": 1
+          },
+          {
+            "id": "new-1797343383647",
+            "nodeKind": "esercizio",
+            "steps": 3
+          },
+          {
+            "id": "new-1797343383648",
+            "nodeKind": "teoria",
+            "steps": 1
+          },
+          {
+            "id": "new-1797343383649",
+            "nodeKind": "esercizio",
+            "steps": 3
+          }
+        ],
+        "topics": [
+          {
+            "id": "top-1797343383652",
+            "text": "Definizioni e criteri di convergenza per le serie numeriche",
+            "status": "todo"
+          },
+          {
+            "id": "top-1797343383653",
+            "text": "Serie di potenze",
+            "status": "todo"
+          },
+          {
+            "id": "top-1797343383654",
+            "text": "Serie di Fourier",
+            "status": "todo"
+          }
+        ]
+      }
+    ],
+    "Chimica": [
+      {
+        "id": "cap-new-1797350031557",
+        "num": 1,
+        "name": "Costituzione del nucleo",
+        "cfu": null,
+        "nodes": [],
+        "topics": [
+          {
+            "id": "top-1797350031558",
+            "text": "Costituzione del nucleo",
+            "status": "todo"
+          },
+          {
+            "id": "top-1797350031559",
+            "text": "struttura dell'atomo di idrogeno e modelli atomici di Bohr e quantistico-ondulatorio",
+            "status": "todo"
+          },
+          {
+            "id": "top-1797350031560",
+            "text": "Numeri quantici",
+            "status": "todo"
+          },
+          {
+            "id": "top-1797350031561",
+            "text": "principio di esclusione e regola di Hund",
+            "status": "todo"
+          },
+          {
+            "id": "top-1797350031562",
+            "text": "Forma spaziale degli orbitali s",
+            "status": "todo"
+          }
+        ]
+      },
+      {
+        "id": "cap-new-1797350031563",
+        "num": 2,
+        "name": "Configurazione elettronica degli elementi e…",
+        "cfu": null,
+        "nodes": [],
+        "topics": [
+          {
+            "id": "top-1797350031564",
+            "text": "Configurazione elettronica degli elementi e periodicità nelle loro proprietà chimiche e fisiche",
+            "status": "todo"
+          },
+          {
+            "id": "top-1797350031565",
+            "text": "Raggio atomico",
+            "status": "todo"
+          },
+          {
+            "id": "top-1797350031566",
+            "text": "energia di ionizzazione ed affinità elettronica",
+            "status": "todo"
+          },
+          {
+            "id": "top-1797350031567",
+            "text": "Suddivisione in metalli",
+            "status": "todo"
+          },
+          {
+            "id": "top-1797350031568",
+            "text": "nonmetalli e semimetalli",
+            "status": "todo"
+          },
+          {
+            "id": "top-1797350031569",
+            "text": "Generalità sui gruppi principali della tavola periodica e su alcuni metalli di transizione",
+            "status": "todo"
+          }
+        ]
+      },
+      {
+        "id": "cap-new-1797350031570",
+        "num": 3,
+        "name": "Il legame ionico",
+        "cfu": null,
+        "nodes": [],
+        "topics": [
+          {
+            "id": "top-1797350031571",
+            "text": "Il legame ionico",
+            "status": "todo"
+          },
+          {
+            "id": "top-1797350031572",
+            "text": "covalente",
+            "status": "todo"
+          },
+          {
+            "id": "top-1797350031573",
+            "text": "metallico",
+            "status": "todo"
+          },
+          {
+            "id": "top-1797350031574",
+            "text": "Legame semplice",
+            "status": "todo"
+          },
+          {
+            "id": "top-1797350031575",
+            "text": "doppio e triplo",
+            "status": "todo"
+          },
+          {
+            "id": "top-1797350031576",
+            "text": "Geometria molecolare",
+            "status": "todo"
+          },
+          {
+            "id": "top-1797350031577",
+            "text": "teoria dell'ibridazione e della risonanza",
+            "status": "todo"
+          },
+          {
+            "id": "top-1797350031578",
+            "text": "Cenni sulla teoria degli orbitali molecolari",
+            "status": "todo"
+          }
+        ]
+      },
+      {
+        "id": "cap-new-1797350031579",
+        "num": 4,
+        "name": "Interazioni di van der Waals e legame a idro…",
+        "cfu": null,
+        "nodes": [],
+        "topics": [
+          {
+            "id": "top-1797350031580",
+            "text": "Interazioni di van der Waals e legame a idrogeno",
+            "status": "todo"
+          }
+        ]
+      },
+      {
+        "id": "cap-new-1797350031581",
+        "num": 5,
+        "name": "Massa atomica e molecolare",
+        "cfu": null,
+        "nodes": [],
+        "topics": [
+          {
+            "id": "top-1797350031582",
+            "text": "Massa atomica e molecolare",
+            "status": "todo"
+          },
+          {
+            "id": "top-1797350031583",
+            "text": "mole",
+            "status": "todo"
+          },
+          {
+            "id": "top-1797350031584",
+            "text": "numero di Avogadro (definizioni ed unità di misura)",
+            "status": "todo"
+          },
+          {
+            "id": "top-1797350031585",
+            "text": "Reazioni acido-base e formazione di sali",
+            "status": "todo"
+          },
+          {
+            "id": "top-1797350031586",
+            "text": "Stato di ossidazione e bilanciamento di reazioni redox",
+            "status": "todo"
+          },
+          {
+            "id": "top-1797350031587",
+            "text": "Relazioni ponderali in una reazione",
+            "status": "todo"
+          },
+          {
+            "id": "top-1797350031588",
+            "text": "reagente limitante",
+            "status": "todo"
+          },
+          {
+            "id": "top-1797350031589",
+            "text": "Reazioni di combustione",
+            "status": "todo"
+          }
+        ]
+      },
+      {
+        "id": "cap-new-1797350031590",
+        "num": 6,
+        "name": "Leggi dei gas ideali e equazione di stato de…",
+        "cfu": null,
+        "nodes": [],
+        "topics": [
+          {
+            "id": "top-1797350031591",
+            "text": "Leggi dei gas ideali e equazione di stato dei gas ideali",
+            "status": "todo"
+          },
+          {
+            "id": "top-1797350031592",
+            "text": "Distribuzione statistica delle energie (Boltzmann)",
+            "status": "todo"
+          },
+          {
+            "id": "top-1797350031593",
+            "text": "Equazione di stato dei gas reali",
+            "status": "todo"
+          }
+        ]
+      },
+      {
+        "id": "cap-new-1797350031594",
+        "num": 7,
+        "name": "Tensione di vapore di liquidi puri",
+        "cfu": null,
+        "nodes": [],
+        "topics": [
+          {
+            "id": "top-1797350031595",
+            "text": "Tensione di vapore di liquidi puri",
+            "status": "todo"
+          },
+          {
+            "id": "top-1797350031596",
+            "text": "Soluzioni e modi di esprimere la loro concentrazione",
+            "status": "todo"
+          },
+          {
+            "id": "top-1797350031597",
+            "text": "Dissociazione elettrolitica e grado di ionizzazione",
+            "status": "todo"
+          },
+          {
+            "id": "top-1797350031598",
+            "text": "Proprietà colligative di soluzioni elettrolitiche e non",
+            "status": "todo"
+          },
+          {
+            "id": "top-1797350031599",
+            "text": "Definizione di acido e base secondo Arrhenius",
+            "status": "todo"
+          },
+          {
+            "id": "top-1797350031600",
+            "text": "Brönsted e Lewis",
+            "status": "todo"
+          },
+          {
+            "id": "top-1797350031601",
+            "text": "Prodotto ionico dell'acqua",
+            "status": "todo"
+          },
+          {
+            "id": "top-1797350031602",
+            "text": "pH",
+            "status": "todo"
+          },
+          {
+            "id": "top-1797350031603",
+            "text": "pOH e idrolisi dei sali",
+            "status": "todo"
+          }
+        ]
+      },
+      {
+        "id": "cap-new-1797350031604",
+        "num": 8,
+        "name": "Cella elementare e struttura dei più semplic…",
+        "cfu": null,
+        "nodes": [],
+        "topics": [
+          {
+            "id": "top-1797350031605",
+            "text": "Cella elementare e struttura dei più semplici solidi cristallini",
+            "status": "todo"
+          },
+          {
+            "id": "top-1797350031606",
+            "text": "Reticoli cristallini",
+            "status": "todo"
+          },
+          {
+            "id": "top-1797350031607",
+            "text": "Classificazione dei solidi",
+            "status": "todo"
+          }
+        ]
+      },
+      {
+        "id": "cap-new-1797350031608",
+        "num": 9,
+        "name": "Liquefazione dei gas",
+        "cfu": null,
+        "nodes": [],
+        "topics": [
+          {
+            "id": "top-1797350031609",
+            "text": "Liquefazione dei gas",
+            "status": "todo"
+          },
+          {
+            "id": "top-1797350031610",
+            "text": "Diagramma di stato di sostanze pure (acqua e anidride carbonica)",
+            "status": "todo"
+          }
+        ]
+      },
+      {
+        "id": "cap-new-1797350031611",
+        "num": 10,
+        "name": "Velocità e ordine di reazione",
+        "cfu": null,
+        "nodes": [],
+        "topics": [
+          {
+            "id": "top-1797350031612",
+            "text": "Velocità e ordine di reazione",
+            "status": "todo"
+          },
+          {
+            "id": "top-1797350031613",
+            "text": "Equazione di Arrhenius",
+            "status": "todo"
+          },
+          {
+            "id": "top-1797350031614",
+            "text": "Energia di attivazione",
+            "status": "todo"
+          },
+          {
+            "id": "top-1797350031615",
+            "text": "Catalisi e catalizzatori",
+            "status": "todo"
+          }
+        ]
+      },
+      {
+        "id": "cap-new-1797350031616",
+        "num": 11,
+        "name": "Legge di azione di massa",
+        "cfu": null,
+        "nodes": [],
+        "topics": [
+          {
+            "id": "top-1797350031617",
+            "text": "Legge di azione di massa",
+            "status": "todo"
+          },
+          {
+            "id": "top-1797350031618",
+            "text": "Equilibri chimici omogenei ed eterogenei",
+            "status": "todo"
+          },
+          {
+            "id": "top-1797350031619",
+            "text": "Principio di le Chatelier ed influenza della temperatura sull'equilibrio",
+            "status": "todo"
+          }
+        ]
+      },
+      {
+        "id": "cap-new-1797350031620",
+        "num": 12,
+        "name": "Primo",
+        "cfu": null,
+        "nodes": [],
+        "topics": [
+          {
+            "id": "top-1797350031621",
+            "text": "Primo",
+            "status": "todo"
+          },
+          {
+            "id": "top-1797350031622",
+            "text": "secondo e terzo Principio della termodinamica",
+            "status": "todo"
+          },
+          {
+            "id": "top-1797350031623",
+            "text": "Entalpia di reazione e legge di Hess",
+            "status": "todo"
+          },
+          {
+            "id": "top-1797350031624",
+            "text": "Energia libera ed entropia in una reazione",
+            "status": "todo"
+          },
+          {
+            "id": "top-1797350031625",
+            "text": "Criterio di spontaneità",
+            "status": "todo"
+          }
+        ]
+      },
+      {
+        "id": "cap-new-1797350031626",
+        "num": 13,
+        "name": "Potenziale normale ed effettivo di un elettr…",
+        "cfu": null,
+        "nodes": [],
+        "topics": [
+          {
+            "id": "top-1797350031627",
+            "text": "Potenziale normale ed effettivo di un elettrodo",
+            "status": "todo"
+          },
+          {
+            "id": "top-1797350031628",
+            "text": "Celle elettrochimiche ed equazione di Nernst",
+            "status": "todo"
+          },
+          {
+            "id": "top-1797350031629",
+            "text": "Forza elettromotrice di una pila",
+            "status": "todo"
+          },
+          {
+            "id": "top-1797350031630",
+            "text": "Reattività di metalli con acidi ossidanti e non",
+            "status": "todo"
+          },
+          {
+            "id": "top-1797350031631",
+            "text": "Elettrolisi e leggi di Faraday",
+            "status": "todo"
+          }
+        ]
+      },
+      {
+        "id": "cap-new-1797350031632",
+        "num": 14,
+        "name": "Nomenclatura e proprietà dei principali comp…",
+        "cfu": null,
+        "nodes": [],
+        "topics": [
+          {
+            "id": "top-1797350031633",
+            "text": "Nomenclatura e proprietà dei principali composti organici",
+            "status": "todo"
+          },
+          {
+            "id": "top-1797350031634",
+            "text": "I gruppi funzionali più comuni e le loro principali reazioni",
+            "status": "todo"
+          },
+          {
+            "id": "top-1797350031635",
+            "text": "Isomeria strutturale",
+            "status": "todo"
+          }
+        ]
+      }
+    ]
+  },
+  "levels": {
+    "new-1797343383622": 1,
+    "new-1797343383623": 3,
+    "new-1797343383624": 1,
+    "new-1797343383631": 1,
+    "new-1797343383632": 3,
+    "new-1797343383633": 1,
+    "new-1797343383634": 1,
+    "new-1797343383635": 3
+  },
+  "objectives": {},
+  "activeTab": "Test"
+}

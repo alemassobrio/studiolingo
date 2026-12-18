@@ -37,6 +37,7 @@ export default function CourseDropdown({
   open: openProp,
   anchor = "top",
   menuStyle,
+  hideTrigger = false,
   onOpenChange,
   onTabSelect,
   onAddTab,
@@ -94,6 +95,10 @@ export default function CourseDropdown({
 
   return (
     <div className={styles.wrap} ref={rootRef}>
+      {/* hideTrigger: il pulsante ☰ è stato rimosso dall'UI (su richiesta
+          dell'utente) — il menu si apre solo dal nome corso nella card
+          "Completamento". Con hideTrigger il bottone non è nel DOM. */}
+      {!hideTrigger && (
       <button
         type="button"
         className={styles.trigger}
@@ -129,6 +134,7 @@ export default function CourseDropdown({
           <line className={styles.lineBot} x1="4" y1="18" x2="20" y2="18" />
         </svg>
       </button>
+      )}
 
       {/* Card orizzontale delle funzioni corso: position absolute,
           sopra il contenuto, invisibile e non intercettabile quando

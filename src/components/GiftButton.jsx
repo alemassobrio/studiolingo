@@ -5,10 +5,10 @@
  * simbolo. Usa il meccanismo "squish" condiviso con tutti gli altri
  * tasti (schiacciamento + rimbalzo con molla).
  */
-export default function GiftButton() {
+export default function GiftButton({ onClick }) {
   return (
     <div className="gift-node">
-      <button type="button" className="path-cta j-bubble" aria-label="Ricompensa" title="Regali e ricompense (in arrivo)">
+      <button type="button" className="path-cta j-bubble" aria-label="Ricompensa" title="Il premio del corso" onClick={onClick}>
         Ricompensa!
       </button>
     </div>
